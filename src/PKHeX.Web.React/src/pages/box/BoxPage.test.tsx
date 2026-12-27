@@ -5,17 +5,19 @@ import { beforeAll, expect, it, vi } from 'vitest'
 import { render } from '../../testing/render'
 import BoxPage from './BoxPage'
 
+const { game } = vi.hoisted(() => ({ game: { version: 'Crystal', format: null as string | null } }))
+
 vi.mock('@pkhex-everywhere/react', () => ({
   useBox: () => ({ box: [
     { id: '1', at: { source: 'box', box: 0, slot: 0 }, species: 'Pikachu', nickname: 'Sparky' },
     { id: '2', at: { source: 'box', box: 0, slot: 1 }, species: 'Mew', nickname: 'Mew' },
   ] }),
-  useLoadedGame: () => ({ game: null }),
+  useLoadedGame: () => ({ game }),
   useEngine: () => ({}),
 }))
 vi.mock('../../components/PokemonTable', () => ({
-  PokemonTable: ({ pokemon, showNickname }: { pokemon: { species: string; nickname: string }[]; showNickname?: boolean }) =>
-    <div>{pokemon.map((p) => <span key={p.species}>{p.species}{showNickname && ` (${p.nickname})`}</span>)}</div>,
+  PokemonTable: ({ pokemon, showNickname, extraColumns }: { pokemon: { species: string; nickname: string }[]; showNickname?: boolean; extraColumns: { key?: string }[] }) =>
+    <div>{extraColumns.some((column) => column.key === 'pokedex') && 'Pokédex #'}{pokemon.map((p) => <span key={p.species}>{p.species}{showNickname && ` (${p.nickname})`}</span>)}</div>,
 }))
 vi.mock('../../hooks/useSupports', () => ({ useSupports: () => false }))
 vi.mock('../../hooks/useCopyShowdown', () => ({ useCopyShowdown: () => vi.fn() }))
@@ -23,6 +25,18 @@ vi.mock('./useLoadPokemonFile', () => ({ useLoadPokemonFile: () => vi.fn() }))
 
 beforeAll(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+})
+
+it('shows Pokédex numbers for standard saves, not custom formats', () => {
+  const { container, rerender } = render(<MemoryRouter><App><BoxPage /></App></MemoryRouter>)
+  expect(container.textContent).toContain('Pokédex #')
+  game.format = 'custom'
+  try {
+    rerender(<MemoryRouter><App><BoxPage /></App></MemoryRouter>)
+    expect(container.textContent).not.toContain('Pokédex #')
+  } finally {
+    game.format = null
+  }
 })
 
 it('filters boxed Pokémon by species or nickname without changing the box', async () => {

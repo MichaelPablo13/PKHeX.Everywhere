@@ -2,6 +2,7 @@ import { act } from 'react'
 import type { PokemonSummary } from '@pkhex-everywhere/engine'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { render } from '../testing/render'
+import { pokedexColumn } from '../pages/box/boxColumns'
 import { PokemonTable } from './PokemonTable'
 
 vi.mock('./PokemonSprite', () => ({ PokemonSprite: () => null }))
@@ -46,4 +47,22 @@ it('filters a box name by nickname', async () => {
   const rows = container.querySelectorAll('tbody tr[data-row-key]')
   expect(rows).toHaveLength(1)
   expect(rows[0].textContent).toContain('Pikachu (Sparky)')
+})
+
+it('sorts by Pokédex number in either direction and leaves unknown species last', async () => {
+  const unknown = { at: { source: 'box', box: 0, slot: 2 }, species: 'Unknown', speciesId: null, nickname: '', level: 1 } as PokemonSummary
+  const ivysaur = { at: { source: 'box', box: 0, slot: 3 }, species: 'Ivysaur', speciesId: 2, nickname: '', level: 1 } as PokemonSummary
+  const input = [pokemon[1], unknown, pokemon[0], ivysaur]
+  const originalSlots = input.map((item) => ({ ...item.at }))
+  const { container } = render(<PokemonTable pokemon={input} extraColumns={[pokedexColumn]} actions={false} />)
+  const header = [...container.querySelectorAll<HTMLElement>('th')].find((item) => item.textContent?.includes('Pokédex #'))!
+  const names = () => [...container.querySelectorAll('tbody tr[data-row-key]')].map((row) => row.querySelectorAll('td')[1].textContent)
+  expect(names()).toEqual(['Mew', 'Unknown', 'Pikachu', 'Ivysaur'])
+  expect(container.querySelectorAll('tbody tr[data-row-key]')[1].querySelectorAll('td')[3].textContent).toBe('-')
+  await act(async () => { header.click() })
+  expect(names()).toEqual(['Ivysaur', 'Pikachu', 'Mew', 'Unknown'])
+  await act(async () => { header.click() })
+  expect(names()).toEqual(['Mew', 'Pikachu', 'Ivysaur', 'Unknown'])
+  expect(input.map((item) => item.at)).toEqual(originalSlots)
+  expect(input.map((item) => item.species)).toEqual(['Mew', 'Unknown', 'Pikachu', 'Ivysaur'])
 })

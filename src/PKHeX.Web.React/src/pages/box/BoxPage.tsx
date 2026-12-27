@@ -10,7 +10,7 @@ import { useSupports } from '../../hooks/useSupports'
 import { openCalculator, useNavigate } from '../../host'
 import { routes } from '../../routes'
 import { boxActions } from './boxActions'
-import { boxColumns } from './boxColumns'
+import { boxColumns, pokedexColumn } from './boxColumns'
 import { ReleaseButton } from './ReleaseButton'
 import { TransferModal } from './TransferModal'
 import { useLoadPokemonFile } from './useLoadPokemonFile'
@@ -83,7 +83,7 @@ export default function BoxPage() {
       <PokemonTable
         pokemon={visible}
         showNickname
-        extraColumns={[...boxColumns, {
+        extraColumns={[...(game?.format === null ? [pokedexColumn] : []), ...boxColumns, {
           key: 'release',
           render: (_, pokemon) => <ReleaseButton
             pokemon={pokemon}
