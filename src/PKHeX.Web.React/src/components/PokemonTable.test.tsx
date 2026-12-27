@@ -6,6 +6,7 @@ import { pokedexColumn } from '../pages/box/boxColumns'
 import { PokemonTable } from './PokemonTable'
 
 vi.mock('./PokemonSprite', () => ({ PokemonSprite: () => null }))
+vi.mock('./PokemonActions', () => ({ PokemonActions: () => <button>View</button> }))
 
 beforeAll(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
@@ -47,6 +48,13 @@ it('filters a box name by nickname', async () => {
   const rows = container.querySelectorAll('tbody tr[data-row-key]')
   expect(rows).toHaveLength(1)
   expect(rows[0].textContent).toContain('Pikachu (Sparky)')
+})
+
+it('shows extra actions beside View in the action column', () => {
+  const { container } = render(<PokemonTable pokemon={[pokemon[0]]} extraActions={() => <button>Release</button>} />)
+  const cells = [...container.querySelectorAll('tbody tr[data-row-key] td')]
+  expect(cells.find((cell) => cell.textContent === 'ViewRelease')).toBeDefined()
+  expect(container.querySelectorAll('th')).toHaveLength(4)
 })
 
 it('sorts by Pokédex number in either direction and leaves unknown species last', async () => {

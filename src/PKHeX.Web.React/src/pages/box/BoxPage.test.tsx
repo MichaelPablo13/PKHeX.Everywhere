@@ -1,4 +1,5 @@
 import { act } from 'react'
+import type { ReactNode } from 'react'
 import { App } from 'antd'
 import { MemoryRouter } from 'react-router'
 import { beforeAll, expect, it, vi } from 'vitest'
@@ -16,9 +17,10 @@ vi.mock('@pkhex-everywhere/react', () => ({
   useEngine: () => ({}),
 }))
 vi.mock('../../components/PokemonTable', () => ({
-  PokemonTable: ({ pokemon, showNickname, extraColumns }: { pokemon: { species: string; nickname: string }[]; showNickname?: boolean; extraColumns: { key?: string }[] }) =>
-    <div>{extraColumns.some((column) => column.key === 'pokedex') && 'Pokédex #'}{pokemon.map((p) => <span key={p.species}>{p.species}{showNickname && ` (${p.nickname})`}</span>)}</div>,
+  PokemonTable: ({ pokemon, showNickname, extraColumns, extraActions }: { pokemon: { species: string; nickname: string }[]; showNickname?: boolean; extraColumns: { key?: string }[]; extraActions?: (pokemon: { species: string; nickname: string }) => ReactNode }) =>
+    <div>{extraColumns.some((column) => column.key === 'pokedex') && 'Pokédex #'}{extraColumns.some((column) => column.key === 'release') && 'Release column'}{pokemon.map((p) => <span key={p.species}>{p.species}{showNickname && ` (${p.nickname})`}{extraActions?.(p)}</span>)}</div>,
 }))
+vi.mock('./ReleaseButton', () => ({ ReleaseButton: () => <button>Release</button> }))
 vi.mock('../../hooks/useSupports', () => ({ useSupports: () => false }))
 vi.mock('../../hooks/useCopyShowdown', () => ({ useCopyShowdown: () => vi.fn() }))
 vi.mock('./useLoadPokemonFile', () => ({ useLoadPokemonFile: () => vi.fn() }))
@@ -37,6 +39,12 @@ it('shows Pokédex numbers for standard saves, not custom formats', () => {
   } finally {
     game.format = null
   }
+})
+
+it('provides release as an action rather than a separate column', () => {
+  const { container } = render(<MemoryRouter><App><BoxPage /></App></MemoryRouter>)
+  expect([...container.querySelectorAll('button')].filter((button) => button.textContent === 'Release')).toHaveLength(2)
+  expect(container.textContent).not.toContain('Release column')
 })
 
 it('filters boxed Pokémon by species or nickname without changing the box', async () => {

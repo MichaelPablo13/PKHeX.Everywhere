@@ -83,14 +83,12 @@ export default function BoxPage() {
       <PokemonTable
         pokemon={visible}
         showNickname
-        extraColumns={[...(game?.format === null ? [pokedexColumn] : []), ...boxColumns, {
-          key: 'release',
-          render: (_, pokemon) => <ReleaseButton
-            pokemon={pokemon}
-            crystal={game?.version === 'Crystal' && game.format === null}
-            onReleased={() => setSelectedKeys((keys) => keys.filter((key) => key !== selectionKey(pokemon)))}
-          />,
-        }]}
+        extraColumns={[...(game?.format === null ? [pokedexColumn] : []), ...boxColumns]}
+        extraActions={(pokemon) => <ReleaseButton
+          pokemon={pokemon}
+          crystal={game?.version === 'Crystal' && game.format === null}
+          onReleased={() => setSelectedKeys((keys) => keys.filter((key) => key !== selectionKey(pokemon)))}
+        />}
         selected={selected}
         onSelectedChange={(rows) => setSelectedKeys(rows.map(selectionKey))}
       />

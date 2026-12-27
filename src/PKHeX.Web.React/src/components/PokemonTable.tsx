@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Table, type TableColumnsType } from 'antd'
 import type { PokemonSummary } from '@pkhex-everywhere/engine'
 import { PokemonActions } from './PokemonActions'
@@ -34,11 +35,11 @@ const leadingColumns = (showNickname: boolean): TableColumnsType<PokemonSummary>
   },
 ]
 
-const actionColumn: TableColumnsType<PokemonSummary>[number] = {
+const actionColumn = (extraActions?: (pokemon: PokemonSummary) => ReactNode): TableColumnsType<PokemonSummary>[number] => ({
   title: 'Action',
   key: 'action',
-  render: (_, pokemon) => <PokemonActions pokemon={pokemon} />,
-}
+  render: (_, pokemon) => <><PokemonActions pokemon={pokemon} />{extraActions?.(pokemon)}</>,
+})
 
 const rowKey = (pokemon: PokemonSummary) => JSON.stringify(pokemon.at)
 
@@ -46,17 +47,18 @@ interface PokemonTableProps {
   pokemon: PokemonSummary[]
   extraColumns?: TableColumnsType<PokemonSummary>
   actions?: boolean
+  extraActions?: (pokemon: PokemonSummary) => ReactNode
   showNickname?: boolean
   selected?: PokemonSummary[]
   onSelectedChange?: (selected: PokemonSummary[]) => void
 }
 
-export function PokemonTable({ pokemon, extraColumns = [], actions = true, showNickname = false, selected = [], onSelectedChange }: PokemonTableProps) {
+export function PokemonTable({ pokemon, extraColumns = [], actions = true, extraActions, showNickname = false, selected = [], onSelectedChange }: PokemonTableProps) {
   return (
     <Table<PokemonSummary>
       rowKey={rowKey}
       dataSource={pokemon}
-      columns={[...leadingColumns(showNickname), ...extraColumns, ...(actions ? [actionColumn] : [])]}
+      columns={[...leadingColumns(showNickname), ...extraColumns, ...(actions ? [actionColumn(extraActions)] : [])]}
       rowSelection={
         onSelectedChange && {
           selectedRowKeys: selected.map(rowKey),
