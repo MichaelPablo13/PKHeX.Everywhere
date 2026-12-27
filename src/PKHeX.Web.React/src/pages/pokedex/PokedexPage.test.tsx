@@ -74,6 +74,10 @@ describe('PokedexPage', () => {
     expect(ids()).toEqual(['25', '2', '151'])
     await sort('Caught')
     expect(ids()).toEqual(['151', '25', '2'])
+    await sort('Pokémon')
+    expect(ids()).toEqual(['2', '151', '25'])
+    await sort('Pokémon')
+    expect(ids()).toEqual(['25', '151', '2'])
     expect(entries).toEqual(original)
   })
 

@@ -88,7 +88,7 @@ export default function PokedexPage({ species }: { species?: number | null }) {
         onChange: (nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize) },
       }} columns={[
         { title: '#', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
-        { title: 'Pokémon', render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
+        { title: 'Pokémon', sorter: (a, b) => a.name.localeCompare(b.name), render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
         { title: 'Seen', sorter: (a, b) => Number(a.seen) - Number(b.seen), render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
         { title: 'Caught', sorter: (a, b) => Number(a.caught) - Number(b.caught), render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
         { title: '', render: (_, entry) => <Flex gap="small" wrap>
