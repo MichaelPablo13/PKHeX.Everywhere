@@ -87,10 +87,10 @@ export default function PokedexPage({ species }: { species?: number | null }) {
         pageSizeOptions: [25, 50, 100],
         onChange: (nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize) },
       }} columns={[
-        { title: '#', dataIndex: 'id', width: 70 },
+        { title: '#', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
         { title: 'Pokémon', render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
-        { title: 'Seen', render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
-        { title: 'Caught', render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
+        { title: 'Seen', sorter: (a, b) => Number(a.seen) - Number(b.seen), render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
+        { title: 'Caught', sorter: (a, b) => Number(a.caught) - Number(b.caught), render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
         { title: '', render: (_, entry) => <Flex gap="small" wrap>
           <Button disabled={loading !== undefined} loading={loading === entry.id} onClick={() => void showPreview(entry)}>Preview</Button>
           <Link to={`${routes.searchEncounter}?${new URLSearchParams({ species: String(entry.id) })}`}>Search encounters</Link>

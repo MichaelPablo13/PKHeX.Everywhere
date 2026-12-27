@@ -48,6 +48,35 @@ beforeEach(() => {
 })
 
 describe('PokedexPage', () => {
+  it('sorts by number, seen and caught without changing saved flags', async () => {
+    entries.splice(0, entries.length,
+      { id: 25, name: 'Pikachu', seen: true, caught: false },
+      { id: 151, name: 'Mew', seen: true, caught: true },
+      { id: 2, name: 'Ivysaur', seen: false, caught: false },
+    )
+    const original = entries.map((entry) => ({ ...entry }))
+    const { container } = render(page())
+    const ids = () => [...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))
+    const sort = async (label: string) => {
+      const header = [...container.querySelectorAll<HTMLElement>('th')].find((cell) => cell.textContent === label)!
+      await act(async () => { header.click() })
+    }
+
+    await sort('#')
+    expect(ids()).toEqual(['2', '25', '151'])
+    await sort('#')
+    expect(ids()).toEqual(['151', '25', '2'])
+    await sort('Seen')
+    expect(ids()).toEqual(['2', '25', '151'])
+    await sort('Seen')
+    expect(ids()).toEqual(['25', '151', '2'])
+    await sort('Caught')
+    expect(ids()).toEqual(['25', '2', '151'])
+    await sort('Caught')
+    expect(ids()).toEqual(['151', '25', '2'])
+    expect(entries).toEqual(original)
+  })
+
   it('previews before adding the selected missing species', async () => {
     const { container } = render(page())
     expect(container.textContent).toContain('1 of 2 species caught')
