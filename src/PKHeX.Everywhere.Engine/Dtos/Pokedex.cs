@@ -5,7 +5,9 @@ namespace PKHeX.Everywhere.Engine.Dtos;
 /// <param name="Name">The species name.</param>
 /// <param name="Seen">Whether the save records the species as seen.</param>
 /// <param name="Caught">Whether the save records the species as caught.</param>
-public record PokedexEntry(int Id, string Name, bool Seen, bool Caught);
+/// <param name="EvolutionFamily">National Pokédex number of the first species in the Crystal evolution family.</param>
+/// <param name="EvolutionStage">Number of evolution steps from the family's first species.</param>
+public record PokedexEntry(int Id, string Name, bool Seen, bool Caught, int EvolutionFamily, int EvolutionStage);
 
 /// <summary>A possible origin for a Pokémon prepared by <c>pokedex.preview</c>.</summary>
 /// <param name="Species">The species that was encountered.</param>

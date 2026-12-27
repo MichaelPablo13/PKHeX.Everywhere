@@ -24,6 +24,7 @@ export default function PokedexPage({ species }: { species?: number | null }) {
   const [pageSize, setPageSize] = useState(25)
   const [page, setPage] = useState(1)
   const caught = entries.filter((entry) => entry.caught).length
+  const speciesNames = new Map(entries.map((entry) => [entry.id, entry.name]))
   const freeSlots = Math.max(0, boxes.reduce((total, box) => total + box.slots, 0) - boxed.length)
   const visible = entries.filter((entry) => {
     const term = search.trim().toLowerCase()
@@ -89,6 +90,7 @@ export default function PokedexPage({ species }: { species?: number | null }) {
       }} columns={[
         { title: '#', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
         { title: 'Pokémon', sorter: (a, b) => a.name.localeCompare(b.name), render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
+        { title: 'Evolution', sorter: (a, b) => a.evolutionFamily - b.evolutionFamily || a.evolutionStage - b.evolutionStage || a.id - b.id, render: (_, entry) => speciesNames.get(entry.evolutionFamily) ?? entry.name },
         { title: 'Seen', sorter: (a, b) => Number(a.seen) - Number(b.seen), render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
         { title: 'Caught', sorter: (a, b) => Number(a.caught) - Number(b.caught), render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
         { title: '', render: (_, entry) => <Flex gap="small" wrap>

@@ -19,6 +19,13 @@ public class CrystalPokedex(Game game)
             .ToArray();
     }
 
+    public (int Family, int Stage) EvolutionInfo(Species species)
+    {
+        if ((int)species is < 1 or > 251) throw new ArgumentOutOfRangeException(nameof(species));
+        var preEvolutions = EvolutionTree.Evolves2.Reverse.GetPreEvolutions((ushort)species, 0).ToArray();
+        return (preEvolutions.Length == 0 ? (int)species : preEvolutions[0].Species, preEvolutions.Length);
+    }
+
     public Pokemon? FindLegal(Species species) => FindMatch(species)?.Pokemon;
 
     public CrystalPokedexMatch? FindMatch(Species species)

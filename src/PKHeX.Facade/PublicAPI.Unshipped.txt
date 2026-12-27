@@ -3,6 +3,7 @@ PKHeX.Facade.CrystalPokedex
 PKHeX.Facade.CrystalPokedex.Available.get -> bool
 PKHeX.Facade.CrystalPokedex.CrystalPokedex(PKHeX.Facade.Game! game) -> void
 PKHeX.Facade.CrystalPokedex.Entries() -> System.Collections.Generic.IEnumerable<(PKHeX.Facade.Repositories.SpeciesDefinition! Species, bool Seen, bool Caught)>!
+PKHeX.Facade.CrystalPokedex.EvolutionInfo(PKHeX.Core.Species species) -> (int Family, int Stage)
 PKHeX.Facade.CrystalPokedex.FindLegal(PKHeX.Core.Species species) -> PKHeX.Facade.Pokemons.Pokemon?
 PKHeX.Facade.CrystalPokedex.FindMatch(PKHeX.Core.Species species) -> PKHeX.Facade.CrystalPokedexMatch?
 PKHeX.Facade.CrystalPokedex.LegalTimes(PKHeX.Facade.Pokemons.Pokemon! pokemon) -> System.Collections.Generic.IReadOnlyList<int>!

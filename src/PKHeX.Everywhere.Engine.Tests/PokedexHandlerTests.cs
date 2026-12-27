@@ -27,6 +27,28 @@ public class PokedexHandlerTests
         mewtwo["caught"]!.GetValue<bool>().Should().BeFalse();
     }
 
+    [Fact]
+    public void ListsCrystalEvolutionFamiliesAndStages()
+    {
+        var entries = Value(Dispatch(Loaded(SaveFilePath.Crystal), "pokedex.list", "[]"))!.AsArray();
+        void Check(Species species, Species family, int stage)
+        {
+            var entry = entries.Single(row => row!["id"]!.GetValue<int>() == (int)species)!;
+            entry["evolutionFamily"]!.GetValue<int>().Should().Be((int)family);
+            entry["evolutionStage"]!.GetValue<int>().Should().Be(stage);
+        }
+
+        Check(Species.Pichu, Species.Pichu, 0);
+        Check(Species.Pikachu, Species.Pichu, 1);
+        Check(Species.Raichu, Species.Pichu, 2);
+        Check(Species.Eevee, Species.Eevee, 0);
+        Check(Species.Vaporeon, Species.Eevee, 1);
+        Check(Species.Espeon, Species.Eevee, 1);
+        Check(Species.Zubat, Species.Zubat, 0);
+        Check(Species.Golbat, Species.Zubat, 1);
+        Check(Species.Crobat, Species.Zubat, 2);
+    }
+
     [Theory]
     [InlineData(Species.Articuno)]
     [InlineData(Species.Zapdos)]

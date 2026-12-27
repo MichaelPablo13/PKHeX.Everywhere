@@ -733,6 +733,10 @@ export interface PokedexEntry {
   seen: boolean
   /** Whether the save records the species as caught. */
   caught: boolean
+  /** National Pokédex number of the first species in the Crystal evolution family. */
+  evolutionFamily: number
+  /** Number of evolution steps from the family's first species. */
+  evolutionStage: number
 }
 
 /** A possible origin for a Pokémon prepared by `pokedex.preview`. */

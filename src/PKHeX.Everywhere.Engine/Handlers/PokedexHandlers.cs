@@ -14,7 +14,11 @@ public static class PokedexHandlers
     {
         RequireCrystal(game);
         return game.CrystalPokedex.Entries()
-            .Select(entry => new PokedexEntry(entry.Species.Id, entry.Species.Name, entry.Seen, entry.Caught))
+            .Select(entry =>
+            {
+                var (family, stage) = game.CrystalPokedex.EvolutionInfo((Species)entry.Species.Id);
+                return new PokedexEntry(entry.Species.Id, entry.Species.Name, entry.Seen, entry.Caught, family, stage);
+            })
             .ToArray();
     }
 

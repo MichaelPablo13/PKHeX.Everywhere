@@ -15,8 +15,8 @@ const { add, preview, entries, boxes, boxed } = vi.hoisted(() => ({
     legalTimes: [],
   }),
   entries: [
-    { id: 150, name: 'Mewtwo', seen: true, caught: false },
-    { id: 151, name: 'Mew', seen: true, caught: true },
+    { id: 150, name: 'Mewtwo', seen: true, caught: false, evolutionFamily: 150, evolutionStage: 0 },
+    { id: 151, name: 'Mew', seen: true, caught: true, evolutionFamily: 151, evolutionStage: 0 },
   ],
   boxes: [{ box: 0, name: null, slots: 20 }],
   boxed: [{}],
@@ -40,19 +40,40 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks()
   entries.splice(0, entries.length,
-    { id: 150, name: 'Mewtwo', seen: true, caught: false },
-    { id: 151, name: 'Mew', seen: true, caught: true },
+    { id: 150, name: 'Mewtwo', seen: true, caught: false, evolutionFamily: 150, evolutionStage: 0 },
+    { id: 151, name: 'Mew', seen: true, caught: true, evolutionFamily: 151, evolutionStage: 0 },
   )
   boxes[0].slots = 20
   boxed.splice(0, boxed.length, {})
 })
 
 describe('PokedexPage', () => {
+  it('groups evolution families in stage order, including branches and later species', async () => {
+    entries.splice(0, entries.length,
+      { id: 25, name: 'Pikachu', seen: true, caught: true, evolutionFamily: 172, evolutionStage: 1 },
+      { id: 26, name: 'Raichu', seen: true, caught: true, evolutionFamily: 172, evolutionStage: 2 },
+      { id: 172, name: 'Pichu', seen: false, caught: false, evolutionFamily: 172, evolutionStage: 0 },
+      { id: 134, name: 'Vaporeon', seen: true, caught: false, evolutionFamily: 133, evolutionStage: 1 },
+      { id: 196, name: 'Espeon', seen: false, caught: false, evolutionFamily: 133, evolutionStage: 1 },
+      { id: 133, name: 'Eevee', seen: true, caught: true, evolutionFamily: 133, evolutionStage: 0 },
+    )
+    const original = entries.map((entry) => ({ ...entry }))
+    const { container } = render(page())
+    const ids = () => [...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))
+    const header = [...container.querySelectorAll<HTMLElement>('th')].find((cell) => cell.textContent === 'Evolution')!
+    await act(async () => { header.click() })
+    expect(ids()).toEqual(['133', '134', '196', '172', '25', '26'])
+    expect(container.querySelector('tr[data-row-key="25"]')!.textContent).toContain('Pichu')
+    await act(async () => { header.click() })
+    expect(ids()).toEqual(['26', '25', '172', '196', '134', '133'])
+    expect(entries).toEqual(original)
+  })
+
   it('sorts by number, seen and caught without changing saved flags', async () => {
     entries.splice(0, entries.length,
-      { id: 25, name: 'Pikachu', seen: true, caught: false },
-      { id: 151, name: 'Mew', seen: true, caught: true },
-      { id: 2, name: 'Ivysaur', seen: false, caught: false },
+      { id: 25, name: 'Pikachu', seen: true, caught: false, evolutionFamily: 172, evolutionStage: 1 },
+      { id: 151, name: 'Mew', seen: true, caught: true, evolutionFamily: 151, evolutionStage: 0 },
+      { id: 2, name: 'Ivysaur', seen: false, caught: false, evolutionFamily: 1, evolutionStage: 1 },
     )
     const original = entries.map((entry) => ({ ...entry }))
     const { container } = render(page())
@@ -113,13 +134,13 @@ describe('PokedexPage', () => {
   })
 
   it('opens the exact species selected in encounter search', () => {
-    entries.push({ id: 1, name: 'Bulbasaur', seen: false, caught: false })
+    entries.push({ id: 1, name: 'Bulbasaur', seen: false, caught: false, evolutionFamily: 1, evolutionStage: 0 })
     const { container } = render(<MemoryRouter><App><PokedexPage species={1} /></App></MemoryRouter>)
     expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['1'])
   })
 
   it('filters seen and not seen using the save flags', async () => {
-    entries.push({ id: 152, name: 'Unknown', seen: false, caught: false })
+    entries.push({ id: 152, name: 'Unknown', seen: false, caught: false, evolutionFamily: 152, evolutionStage: 0 })
     const { container } = render(page())
     const select = container.querySelector('input[aria-label="Filter by Pokédex status"]')!.closest('.ant-select-content')!
     const choose = async (label: string) => {
@@ -146,7 +167,7 @@ describe('PokedexPage', () => {
 
   it('changes the number of entries shown per page', async () => {
     entries.splice(0, entries.length, ...Array.from({ length: 120 }, (_, index) => ({
-      id: index + 1, name: `Species ${index + 1}`, seen: false, caught: false,
+      id: index + 1, name: `Species ${index + 1}`, seen: false, caught: false, evolutionFamily: index + 1, evolutionStage: 0,
     })))
     const { container } = render(page())
     expect(container.querySelectorAll('tbody tr[data-row-key]')).toHaveLength(25)
