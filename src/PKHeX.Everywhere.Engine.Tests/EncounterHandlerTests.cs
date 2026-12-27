@@ -13,7 +13,7 @@ namespace PKHeX.Everywhere.Engine.Tests;
 public class EncounterHandlerTests
 {
     [Theory]
-    [SupportedSaveFiles(Except = [SaveFilePath.Unbound, SaveFilePath.Unbound21, SaveFilePath.RadicalRed, SaveFilePath.Imperium, SaveFilePath.HeartAndSoul])] // the hacks don't support Encounters
+    [SupportedSaveFiles(Except = [SaveFilePath.Crystal, SaveFilePath.Unbound, SaveFilePath.Unbound21, SaveFilePath.RadicalRed, SaveFilePath.Imperium, SaveFilePath.HeartAndSoul])] // the hacks don't support Encounters
     public void VersionsReturnsTheVersionsTheBlazorEncounterSearchOffers(string saveFile)
     {
         var session = Loaded(saveFile);
@@ -115,6 +115,53 @@ public class EncounterHandlerTests
 
         var pokemon = Value(Dispatch(session, "pokemon.get", $"[{added["at"]!.ToJsonString()}]"))!;
         pokemon["species"]!.GetValue<string>().Should().Be("Zubat");
+    }
+
+    [Fact]
+    public void CrystalCanAddAFirstGenerationMewFromEncounterSearch()
+    {
+        var session = Loaded(SaveFilePath.Crystal);
+        var rows = Value(Dispatch(session, "encounters.search", Args((int)GameVersion.RD, (int)Species.Mew)))!.AsArray();
+        rows.Should().NotBeEmpty();
+
+        var added = Value(Dispatch(session, "box.addEncounter", Args(rows[0]!["index"]!.GetValue<int>())))!;
+        var details = Value(Dispatch(session, "pokemon.details", $"[{added["at"]!.ToJsonString()}]"))!;
+        details["legality"]!["valid"]!.GetValue<bool>().Should().BeTrue(details["legality"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(SaveFilePath.Crystal, GameVersion.RD, Species.Mew)]
+    [InlineData(SaveFilePath.Emerald, GameVersion.E, Species.Abra)]
+    public void EncounterDraftDoesNotAddUntilConfirmed(string saveFile, GameVersion version, Species species)
+    {
+        var session = Loaded(saveFile);
+        var save = session.Game!.SaveFile;
+        var slot = save.NextOpenBoxSlot();
+        var rows = Value(Dispatch(session, "encounters.search", Args((int)version, (int)species)))!.AsArray();
+        var changes = new List<string[]>();
+        session.Changed += changes.Add;
+
+        Value(Dispatch(session, "encounters.edit", Args(rows[0]!["index"]!.GetValue<int>())));
+        Value(Dispatch(session, "pokemon.setLevel", Args(PokemonHandle.Draft(), 50)));
+        save.GetBoxSlotAtIndex(slot).Species.Should().Be(0);
+        changes.Should().NotContain(topics => topics.Contains(Topics.Box));
+        var draft = Value(Dispatch(session, "pokemon.details", Args(PokemonHandle.Draft())))!;
+        draft["species"]!.GetValue<int>().Should().Be((int)species);
+        draft["level"]!.GetValue<int>().Should().Be(50);
+
+        Value(Dispatch(session, "pokemon.addToBox", "[]"));
+        save.GetBoxSlotAtIndex(slot).Species.Should().Be((ushort)species);
+    }
+
+    [Fact]
+    public void EncounterDraftRejectsMissingOrInvalidSearchResults()
+    {
+        var session = Loaded(SaveFilePath.Emerald);
+        Error(Dispatch(session, "encounters.edit", Args(0))).Should().Be("not-found");
+        var rows = Search(session, Species.Abra);
+        Error(Dispatch(session, "encounters.edit", Args(-1))).Should().Be("not-found");
+        Error(Dispatch(session, "encounters.edit", Args(rows.Count))).Should().Be("not-found");
+        Error(Dispatch(session, "pokemon.get", Args(PokemonHandle.Draft()))).Should().Be("no-draft");
     }
 
     [Fact]

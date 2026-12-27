@@ -33,7 +33,16 @@ internal static class PkmEdits
 
     public static void SetShinyKeepingGender(this PKM pkm, bool shiny)
     {
-        if (pkm.Format <= 2 || !PidHoldsGender(pkm))
+        if (pkm.Format <= 2)
+        {
+            if (!shiny && pkm.IsShiny)
+                pkm.IV_DEF ^= 1;
+            else if (shiny)
+                pkm.SetIsShiny(true);
+            return;
+        }
+
+        if (!PidHoldsGender(pkm))
         {
             pkm.SetIsShiny(shiny);
             return;

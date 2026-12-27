@@ -29,9 +29,11 @@ public class CommandTopicTests
             ? []
             : [Args(Convert.ToBase64String(game.Trainer.Party.Pokemons[0].ToFile().Bytes))],
         ["box.list"] = (_, _) => ["[]"],
+        ["box.release"] = (game, _) => game.Trainer.PokemonBox.Boxed().Take(1).Select(p => Args(PokemonSlots.BoxHandle(game.SaveFile, p.Index), p.Pokemon.UniqueId.Value)),
         ["box.showdown"] = (_, _) => ["[]"],
         ["catalog.names"] = (_, _) => [Args(new { speciesIds = new[] { 25 }, itemIds = new[] { 1 } })],
         ["encounters.events"] = (_, _) => [Args((int)Species.Mew)],
+        ["encounters.edit"] = (game, _) => game.Supports(Capability.Encounters) ? [Args(0)] : [],
         ["encounters.search"] = (game, _) => [Args(game.GameVersionApproximation.Id, (int)Species.Abra)],
         ["encounters.versions"] = (_, _) => ["[]"],
         ["events.flag"] = (game, _) => Flags(game).Select(f => Args(f.Index)),
@@ -64,6 +66,12 @@ public class CommandTopicTests
         ["inventory.setItem"] = (game, _) => SetItems(game),
         ["party.get"] = (_, _) => ["[]"],
         ["party.showdown"] = (_, _) => ["[]"],
+        ["pokedex.list"] = (game, _) => game.CrystalPokedex.Available ? ["[]"] : [],
+        // Each preview generates a new Pokémon and token, so it cannot be compared as a stable query.
+        ["pokedex.preview"] = (_, _) => [],
+        ["pokedex.add"] = (game, _) => game.CrystalPokedex.Available ? [Args((int)Species.Mewtwo)] : [],
+        ["pokedex.addPreview"] = (game, _) => game.CrystalPokedex.Available ? [Args("contract-preview", null!)] : [],
+        ["pokedex.editPreview"] = (game, _) => game.CrystalPokedex.Available ? [Args("contract-preview", null!)] : [],
         ["pokemon.get"] = (game, _) => PokemonsAndDraft(game).Select(p => Args(p.At)),
         ["pokemon.read"] = (_, _) => [Args(Convert.ToBase64String(new byte[100]), (int)GameVersion.E, null!)],
         ["pokemon.showdown"] = (game, _) => PokemonsAndDraft(game).Select(p => Args(p.At)),
@@ -162,6 +170,8 @@ public class CommandTopicTests
         EngineResults.Value(Dispatch(session, "pokemon.edit", Args(PokemonHandle.Party(0))));
         EngineResults.Value(Dispatch(session, "pokemon.update", Args(PokemonHandle.Draft(), new { nickname = "Drafty" })));
         EngineResults.Value(Dispatch(session, "transfer.open", TransferPartner(saveFile)));
+        if (session.Game!.CrystalPokedex is { Available: true } pokedex && pokedex.FindMatch(Species.Mewtwo) is { } match)
+            session.PokedexCandidate = new Session.PokedexCandidateState("contract-preview", match);
     }
 
     private static string TransferPartner(string saveFile) =>

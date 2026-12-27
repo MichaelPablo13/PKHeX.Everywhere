@@ -52,6 +52,11 @@ describe('menuEntries', () => {
     expect(labels(menuEntries(save(true, []), []))).not.toContain('Events')
   })
 
+  it('shows the Pokédex only for Crystal saves', () => {
+    expect(labels(menuEntries({ ...save(false), version: 'Crystal', generation: 2 }, []))).toContain('Pokédex')
+    expect(labels(menuEntries(save(false), []))).not.toContain('Pokédex')
+  })
+
   it('links Plug-Ins straight to the plug-ins page when the save does not support plug-ins', () => {
     expect(menuEntries(save(false, []), [plugIn('A')]).find((entry) => entry.label === 'Plug-Ins')).toEqual({
       route: '/plugins',

@@ -53,6 +53,7 @@ export function PokemonTable({ pokemon, extraColumns = [], actions = true, selec
       rowSelection={
         onSelectedChange && {
           selectedRowKeys: selected.map(rowKey),
+          preserveSelectedRowKeys: true,
           onChange: (_, rows) => onSelectedChange(rows),
         }
       }

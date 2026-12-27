@@ -11,7 +11,7 @@ public record VersionEntry(int Id, string Name);
 /// <summary>
 /// The games whose encounters <c>encounters.search</c> can look up for the loaded save, returned by <c>encounters.versions</c>.
 /// </summary>
-/// <param name="Versions">The games from the save's generation.</param>
+/// <param name="Versions">The games whose encounters can reach this save, including Generation 1 games for compatible Generation 2 saves.</param>
 /// <param name="Default">The loaded save's PKHeX <c>GameVersion</c> value, to preselect. Saves that can't tell paired games apart report one of the pair.</param>
 public record EncounterVersions(VersionEntry[] Versions, int Default);
 

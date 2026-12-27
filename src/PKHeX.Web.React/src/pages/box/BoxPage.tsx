@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { App, Flex } from 'antd'
+import { App, Flex, Input } from 'antd'
 import type { PokemonSummary } from '@pkhex-everywhere/engine'
 import { useBox, useEngine, useLoadedGame } from '@pkhex-everywhere/react'
 import { ButtonOrMenu } from '../../components/ButtonOrMenu'
@@ -11,6 +11,7 @@ import { openCalculator, useNavigate } from '../../host'
 import { routes } from '../../routes'
 import { boxActions } from './boxActions'
 import { boxColumns } from './boxColumns'
+import { ReleaseButton } from './ReleaseButton'
 import { TransferModal } from './TransferModal'
 import { useLoadPokemonFile } from './useLoadPokemonFile'
 
@@ -29,8 +30,11 @@ export default function BoxPage() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [transferring, setTransferring] = useState(false)
+  const [search, setSearch] = useState('')
 
   const selected = box.filter((pokemon) => selectedKeys.includes(selectionKey(pokemon)))
+  const term = search.trim().toLowerCase()
+  const visible = box.filter((pokemon) => pokemon.species.toLowerCase().includes(term) || pokemon.nickname.toLowerCase().includes(term))
 
   const openSelectedInCalculator = async () => {
     const showdown = selected.length
@@ -75,9 +79,17 @@ export default function BoxPage() {
           </>
         }
       />
+      <Input aria-label="Search Pokémon box" placeholder="Search by species or nickname" allowClear value={search} onChange={(event) => setSearch(event.target.value)} style={{ maxWidth: 320 }} />
       <PokemonTable
-        pokemon={box}
-        extraColumns={boxColumns}
+        pokemon={visible}
+        extraColumns={[...boxColumns, {
+          key: 'release',
+          render: (_, pokemon) => <ReleaseButton
+            pokemon={pokemon}
+            crystal={game?.version === 'Crystal' && game.format === null}
+            onReleased={() => setSelectedKeys((keys) => keys.filter((key) => key !== selectionKey(pokemon)))}
+          />,
+        }]}
         selected={selected}
         onSelectedChange={(rows) => setSelectedKeys(rows.map(selectionKey))}
       />

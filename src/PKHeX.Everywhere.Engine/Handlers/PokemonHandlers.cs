@@ -17,7 +17,7 @@ public static class PokemonHandlers
     public static string Showdown(Session session, PokemonHandle at) => session.Find(at).Pokemon.Showdown();
 
     [Requires(Requirement.Save)]
-    [Query("pokemon.details", Topics.Party, Topics.Box, Topics.Team, Topics.Draft)]
+    [Query("pokemon.details", Topics.Party, Topics.Box, Topics.Team, Topics.Draft, Topics.Trainer)]
     public static EditablePokemon Details(Session session, PokemonHandle at) => session.Find(at).Pokemon.Details().ToEditable();
 
     /// <summary>

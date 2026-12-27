@@ -67,6 +67,7 @@ public class Game
     public GameEvents? Events => _events.Value;
     public Progress Progress => Progress.Of(SaveFile);
     public Badges? Badges => Badges.Of(SaveFile);
+    public CrystalPokedex CrystalPokedex => new(this);
 
     public GameVersionDefinition SaveVersion => GameVersionRepository.Instance.Get(SaveFile.Version);
 

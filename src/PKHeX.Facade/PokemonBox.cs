@@ -80,6 +80,28 @@ public class PokemonBox : IMutablePokemonCollection
         return true;
     }
 
+    public bool Release(int index, string expectedId)
+    {
+        var save = _game.SaveFile;
+        if (index < 0 || index >= _pokemonList.Count || _pokemonList[index].IsEmpty ||
+            _pokemonList[index].UniqueId.Value != expectedId || save.IsBoxSlotOverwriteProtected(index) ||
+            _party.SlotOf(index) is not null || _pokemonList[index].Pkm is IShadowCapture { IsShadow: true })
+            return false;
+
+        var species = _pokemonList[index].Pkm.Species;
+        Remove([index]);
+
+        if (_game.CrystalPokedex.Available &&
+            !Boxed().Any(entry => entry.Pokemon.Pkm.Species == species) &&
+            !_party.Members().Any(entry => entry.Pokemon.Pkm.Species == species) &&
+            save is SAV2 crystal &&
+            !Enumerable.Range(0, crystal.DaycareSlotCount).Any(slot =>
+                crystal.IsDaycareOccupied(slot) && crystal.GetStoredSlot(crystal.GetDaycareSlot(slot).Span).Species == species))
+            save.SetCaught(species, false);
+
+        return true;
+    }
+
     internal void Remove(IEnumerable<int> indices)
     {
         foreach (var index in indices)

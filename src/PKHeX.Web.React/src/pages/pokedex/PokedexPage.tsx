@@ -1,0 +1,129 @@
+import { useState } from 'react'
+import { App, Button, Flex, Input, Modal, Select, Table, Tag, Typography } from 'antd'
+import { Link } from 'react-router'
+import { EngineError, type PokedexEntry, type PokedexPreview } from '@pkhex-everywhere/engine'
+import { useEngine, useQuery } from '@pkhex-everywhere/react'
+import { PageHeader } from '../../components/PageHeader'
+import { PokemonSprite } from '../../components/PokemonSprite'
+import { useNavigate } from '../../host'
+import { routes } from '../../routes'
+
+export default function PokedexPage({ species }: { species?: number | null }) {
+  const entries = useQuery('pokedex.list')
+  const boxes = useQuery('box.list')
+  const boxed = useQuery('box.get')
+  const engine = useEngine()
+  const navigate = useNavigate()
+  const { notification } = App.useApp()
+  const [search, setSearch] = useState(species?.toString() ?? '')
+  const [status, setStatus] = useState('all')
+  const [loading, setLoading] = useState<number>()
+  const [preview, setPreview] = useState<PokedexPreview>()
+  const [time, setTime] = useState<number>()
+  const [adding, setAdding] = useState(false)
+  const [pageSize, setPageSize] = useState(25)
+  const [page, setPage] = useState(1)
+  const caught = entries.filter((entry) => entry.caught).length
+  const freeSlots = Math.max(0, boxes.reduce((total, box) => total + box.slots, 0) - boxed.length)
+  const visible = entries.filter((entry) => {
+    const term = search.trim().toLowerCase()
+    const matchesSearch = /^\d+$/.test(term) ? entry.id === Number(term) : entry.name.toLowerCase().includes(term)
+    const matchesStatus = status === 'all' || (status === 'caught' && entry.caught) ||
+      (status === 'missing' && !entry.caught) || (status === 'seen' && entry.seen) ||
+      (status === 'not-seen' && !entry.seen)
+    return matchesSearch && matchesStatus
+  })
+
+  const showPreview = async (entry: PokedexEntry) => {
+    setLoading(entry.id)
+    try {
+      const result = await engine.pokedex.preview(entry.id)
+      setTime(result.timeOfDay ?? undefined)
+      setPreview(result)
+    } catch (error) {
+      if (!(error instanceof EngineError)) throw error
+      notification.error({ title: "Couldn't preview the Pokémon", description: error.message })
+    } finally {
+      setLoading(undefined)
+    }
+  }
+
+  const add = async () => {
+    if (!preview) return
+    setAdding(true)
+    try {
+      await engine.pokedex.editPreview(preview.token, time === preview.timeOfDay ? undefined : time)
+      setPreview(undefined)
+      await navigate(routes.pokedexDraft)
+    } catch (error) {
+      if (!(error instanceof EngineError)) throw error
+      notification.error({ title: "Couldn't open the Pokémon", description: error.message })
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  return (
+    <Flex vertical gap={20}>
+      <PageHeader title="Pokédex" />
+      <Typography.Text>{caught} of {entries.length} species caught</Typography.Text>
+      <Typography.Text>{freeSlots} free box slots</Typography.Text>
+      <Typography.Text>Preview a legal encounter and any possible evolution steps before adding a Pokémon.</Typography.Text>
+      <Link to={routes.searchEncounter}>Search encounters</Link>
+      <Flex gap="small" wrap>
+        <Input aria-label="Search Pokédex" placeholder="Search by name or number" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} style={{ maxWidth: 320 }} />
+        <Select aria-label="Filter by Pokédex status" value={status} onChange={(value) => { setStatus(value); setPage(1) }} options={[
+          { value: 'all', label: 'All species' },
+          { value: 'caught', label: 'Caught' },
+          { value: 'missing', label: 'Not caught' },
+          { value: 'seen', label: 'Seen' },
+          { value: 'not-seen', label: 'Not seen' },
+        ]} style={{ minWidth: 160 }} />
+      </Flex>
+      <Table<PokedexEntry> rowKey="id" dataSource={visible} pagination={{
+        current: Math.min(page, Math.max(1, Math.ceil(visible.length / pageSize))),
+        pageSize,
+        showSizeChanger: true,
+        pageSizeOptions: [25, 50, 100],
+        onChange: (nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize) },
+      }} columns={[
+        { title: '#', dataIndex: 'id', width: 70 },
+        { title: 'Pokémon', render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
+        { title: 'Seen', render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
+        { title: 'Caught', render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
+        { title: '', render: (_, entry) => <Flex gap="small" wrap>
+          <Button disabled={loading !== undefined} loading={loading === entry.id} onClick={() => void showPreview(entry)}>Preview</Button>
+          <Link to={`${routes.searchEncounter}?${new URLSearchParams({ species: String(entry.id) })}`}>Search encounters</Link>
+        </Flex> },
+      ]} />
+      <Modal title="Preview Pokémon" open={preview !== undefined} onCancel={() => setPreview(undefined)} onOk={() => void add()} okText="Edit Pokémon" confirmLoading={adding}>
+        {preview && <Flex vertical gap="small">
+          {freeSlots === 0 && <Typography.Text type="danger">All box slots are full.</Typography.Text>}
+          <Flex align="center" gap="small">
+            <PokemonSprite pokemon={preview.pokemon} />
+            <Typography.Text strong>{preview.pokemon.species} · Level {preview.pokemon.level}</Typography.Text>
+          </Flex>
+          <Typography.Text>Nickname: {preview.pokemon.nickname}</Typography.Text>
+          <Typography.Text>Gender: {preview.pokemon.gender} · {preview.pokemon.isShiny ? 'Shiny' : 'Not shiny'}</Typography.Text>
+          <Typography.Text>Possible encounter: {preview.origin.species}, {preview.origin.version}, {preview.origin.location}</Typography.Text>
+          <Typography.Text>Encounter type: {preview.origin.encounter}</Typography.Text>
+          {preview.origin.evolutionSteps.map((step) => <Typography.Text key={step}>{step}</Typography.Text>)}
+          {preview.origin.viaTimeCapsule && <Typography.Text>Transfer to Crystal through the Time Capsule.</Typography.Text>}
+          <Typography.Text type="secondary">This is a possible path checked by PKHeX, not a record of actual trades.</Typography.Text>
+          {preview.timeOfDay === null
+            ? <Typography.Text>Met time: not recorded</Typography.Text>
+            : preview.legalTimes.length === 0
+              ? <Typography.Text>Met time: {['Not applicable', 'Morning', 'Day', 'Night'][preview.timeOfDay]}</Typography.Text>
+              : <Flex vertical gap="small">
+                <Typography.Text>Met time</Typography.Text>
+                <Select aria-label="Met time" value={time} onChange={setTime} options={preview.legalTimes.map((value) => ({
+                  value,
+                  label: ['Not applicable', 'Morning', 'Day', 'Night'][value],
+                }))} />
+                <Typography.Text type="secondary">Crystal records a time of day, not the exact hour.</Typography.Text>
+              </Flex>}
+        </Flex>}
+      </Modal>
+    </Flex>
+  )
+}

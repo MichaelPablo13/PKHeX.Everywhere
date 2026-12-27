@@ -10,11 +10,11 @@ const levels = (encounter: EncounterRow) => encounter.levelRange.split('-').map(
 
 interface EncountersTableProps {
   encounters: EncounterRow[]
-  adding?: number
-  onAdd: (encounter: EncounterRow) => void
+  opening?: number
+  onOpen: (encounter: EncounterRow) => void
 }
 
-export function EncountersTable({ encounters, adding, onAdd }: EncountersTableProps) {
+export function EncountersTable({ encounters, opening, onOpen }: EncountersTableProps) {
   const columns: TableColumnsType<EncounterRow> = [
     {
       key: 'sprite',
@@ -72,11 +72,11 @@ export function EncountersTable({ encounters, adding, onAdd }: EncountersTablePr
       render: (_, encounter) => (
         <Button
           type="link"
-          loading={adding === encounter.index}
-          disabled={adding !== undefined}
-          onClick={() => onAdd(encounter)}
+          loading={opening === encounter.index}
+          disabled={opening !== undefined}
+          onClick={() => onOpen(encounter)}
         >
-          Add to box
+          Preview and edit
         </Button>
       ),
     },

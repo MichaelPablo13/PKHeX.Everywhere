@@ -68,6 +68,29 @@ public class PokemonDescriptionPatchTests
     }
 
     [Theory]
+    [InlineData(Species.Ivysaur)]
+    [InlineData(Species.Unown)]
+    public void TurningOffGen2ShininessKeepsGenderAndUnownForm(Species species)
+    {
+        var pokemon = SaveFilePath.Load(SaveFilePath.Crystal).Trainer.Party.Pokemons[0];
+        pokemon.Update(new PokemonPatch(Species: (int)species));
+        ((GBPKM)pokemon.Pkm).DV16 = 0xFAAA;
+        var gender = pokemon.Pkm.Gender;
+        var form = pokemon.Pkm.Form;
+
+        pokemon.Update(new PokemonPatch(IsShiny: false));
+
+        pokemon.IsShiny.Should().BeFalse();
+        pokemon.Pkm.Gender.Should().Be(gender);
+        pokemon.Pkm.Form.Should().Be(form);
+        var dvs = ((GBPKM)pokemon.Pkm).DV16;
+        pokemon.Update(new PokemonPatch(IsShiny: false));
+        ((GBPKM)pokemon.Pkm).DV16.Should().Be(dvs);
+        pokemon.Update(new PokemonPatch(IsShiny: true));
+        pokemon.IsShiny.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(SaveFilePath.Emerald, false)]
     [InlineData(SaveFilePath.Emerald, true)]
     [InlineData(SaveFilePath.HgSs, false)]

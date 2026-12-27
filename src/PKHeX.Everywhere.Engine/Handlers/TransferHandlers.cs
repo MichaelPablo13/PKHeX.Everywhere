@@ -81,7 +81,7 @@ public static class TransferHandlers
     /// <summary>
     /// <c>pokemon.details</c> for a slot in either save of the open transfer.
     /// </summary>
-    [Query("transfer.details", Topics.Transfer, Topics.Party, Topics.Box)]
+    [Query("transfer.details", Topics.Transfer, Topics.Party, Topics.Box, Topics.Trainer)]
     public static EditablePokemon Details(Session session, Game game, PokemonHandle at, TransferSave save) =>
         Stored(TransferWith(session, game).SaveOf(save.ToFacade()), at).Pokemon.Details().ToEditable();
 
@@ -91,7 +91,7 @@ public static class TransferHandlers
     /// An arrival for a Pokémon the offer doesn't have fails with <c>not-found</c>, bytes that aren't a Pokémon of the destination's format with <c>unparseable</c>,
     /// and a patch the way <c>pokemon.update</c> fails.
     /// </summary>
-    [Query("transfer.preview", Topics.Transfer, Topics.Party, Topics.Box)]
+    [Query("transfer.preview", Topics.Transfer, Topics.Party, Topics.Box, Topics.Trainer)]
     public static TransferPreview Preview(Session session, Game game, TransferOffer offer)
     {
         var transfer = TransferWith(session, game);

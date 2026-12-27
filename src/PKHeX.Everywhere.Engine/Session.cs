@@ -19,6 +19,7 @@ public sealed class Session
     public Game? Game { get; private set; }
     public string? FileName { get; private set; }
     internal IReadOnlyList<Encounter>? Encounters { get; set; }
+    internal PokedexCandidateState? PokedexCandidate { get; set; }
     internal Draft? Draft { get; set; }
     internal TransferPartner? Partner { get; set; }
 
@@ -32,6 +33,7 @@ public sealed class Session
 
         Game = game;
         Encounters = null;
+        PokedexCandidate = null;
         Draft = null;
         FileName = string.IsNullOrWhiteSpace(fileName) ? FileName : fileName;
         game.Trainer.PokemonsChanged += HandlePokemonsChanged;
@@ -48,6 +50,7 @@ public sealed class Session
         Game.Trainer.PokemonsChanged -= HandlePokemonsChanged;
         Game = null;
         Encounters = null;
+        PokedexCandidate = null;
         Draft = null;
         FileName = null;
 
@@ -158,6 +161,8 @@ public sealed class Session
     });
 
     internal sealed record TransferPartner(Game Save, string FileName);
+
+    internal sealed record PokedexCandidateState(string Token, CrystalPokedexMatch Match);
 
     private sealed record CommandScope(List<string> Written, List<IEngineEvent> Raised);
 }

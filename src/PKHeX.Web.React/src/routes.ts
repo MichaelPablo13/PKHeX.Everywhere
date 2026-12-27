@@ -16,11 +16,14 @@ export const routes = {
   releaseNotes: (since?: string | null) => (since === undefined ? '/release-notes' : `/release-notes?since=${since ?? ''}`),
   pokemon: ({ at, id }: Pick<PokemonSummary, 'at' | 'id'>) => `/pokemon/${at.source}/${id}`,
   box: '/pokemon-box',
+  pokedex: '/pokedex',
   plugIns: '/plugins',
   plugIn: (id: string) => `/plugins/${id}`,
   plugInPage: ({ plugInId, path, layout }: Pick<DeclaredPage, 'plugInId' | 'path' | 'layout'>) =>
     `/plugins/${plugInId}/${path}/${layout}`,
   searchEncounter: '/pokemon/search-encounter',
+  pokedexDraft: '/pokemon/pokedex-draft',
+  encounterDraft: '/pokemon/encounter-draft',
   clonePokemon: ({ at, id }: Pick<PokemonSummary, 'at' | 'id'>) => `/pokemon/${at.source}/${id}/clone`,
   encounters: ({ version, species }: { version: number; species?: number }) =>
     `/pokemon/search-encounter?${new URLSearchParams({ version: String(version), ...(species && { species: String(species) }) })}`,

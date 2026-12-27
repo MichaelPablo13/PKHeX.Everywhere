@@ -16,11 +16,13 @@ import HomePage from '../pages/home/HomePage'
 import ItemsPage from '../pages/items/ItemsPage'
 import LoadPage from '../pages/load/LoadPage'
 import PartyPage from '../pages/party/PartyPage'
+import PokedexPage from '../pages/pokedex/PokedexPage'
 import PlugInPage from '../pages/plugins/PlugInPage'
 import PlugInsPage from '../pages/plugins/PlugInsPage'
 import PlugInModulePage from '../pages/plugins/PlugInModulePage'
 import PlugInErrorsPage from '../pages/plugins/PlugInErrorsPage'
 import PokemonClonePage from '../pages/pokemon-editor/PokemonClonePage'
+import PokedexDraftPage from '../pages/pokemon-editor/PokedexDraftPage'
 import PokemonEditorPage from '../pages/pokemon-editor/PokemonEditorPage'
 import PrivacyPolicyPage from '../pages/static/PrivacyPolicyPage'
 import ReleaseNotesPage from '../pages/release-notes/ReleaseNotesPage'
@@ -93,6 +95,20 @@ function EncountersRoute() {
   return <EncountersPage version={integer(query.get('version'))} species={integer(query.get('species'))} />
 }
 
+function PokedexRoute() {
+  const [query] = useSearchParams()
+  const species = integer(query.get('species'))
+  return <PokedexPage key={species} species={species} />
+}
+
+function EncounterDraftRoute() {
+  const [query] = useSearchParams()
+  const version = integer(query.get('version'))
+  const species = integer(query.get('species'))
+  const returnTo = version === null ? routes.searchEncounter : routes.encounters({ version, species: species ?? undefined })
+  return <PokedexDraftPage returnTo={returnTo} origin="encounters" />
+}
+
 function ReleaseNotesRoute() {
   const [query] = useSearchParams()
   return <ReleaseNotesPage since={query.get('since') || null} />
@@ -125,9 +141,12 @@ function AppRoutes({ autoLoad }: { autoLoad: boolean }) {
         <Route index element={<Page title="Home"><HomeRoute /></Page>} />
         <Route path="party" element={<Page title="Party" requiresSave><PartyPage /></Page>} />
         <Route path="pokemon-box" element={<Page title="Pokemon Box" requiresSave><BoxPage /></Page>} />
+        <Route path="pokedex" element={<Page title="Pokédex" requiresSave><PokedexRoute /></Page>} />
         <Route path="items" element={<Page title="Items" requiresSave><ItemsPage /></Page>} />
         <Route path="events" element={<Page title="Events" requiresSave capability="events"><EventsPage /></Page>} />
         <Route path="pokemon/search-encounter" element={<Page title="Encounters" capability="encounters"><EncountersRoute /></Page>} />
+        <Route path="pokemon/pokedex-draft" element={<Page title="Edit Pokémon" requiresSave><PokedexDraftPage /></Page>} />
+        <Route path="pokemon/encounter-draft" element={<Page title="Edit Pokémon" requiresSave><EncounterDraftRoute /></Page>} />
         <Route path="pokemon/:source/:id" element={<Page title="Pokemon" requiresSave><PokemonEditorRoute /></Page>} />
         <Route path="pokemon/:source/:id/clone" element={<Page title="Clone Pokemon" requiresSave><PokemonCloneRoute /></Page>} />
         <Route path="plugins" element={<PlugInsPage />} />

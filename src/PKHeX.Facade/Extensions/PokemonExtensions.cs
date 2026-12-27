@@ -24,7 +24,8 @@ public static class PokemonExtensions
     
     public static string Showdown(this IEnumerable<Pokemon> pokemonList) => string.Join("\n\n", pokemonList.Select(Showdown));
 
-    public static LegalityAnalysis Legality(this Pokemon pokemon) => new (pokemon.Pkm);
+    public static LegalityAnalysis Legality(this Pokemon pokemon) =>
+        SaveRules.Under(pokemon.Game.SaveFile, () => new LegalityAnalysis(pokemon.Pkm));
     
     public static PokemonLegality LegalityReport(this Pokemon pokemon)
     {

@@ -23,6 +23,7 @@ export function menuEntries(game: SaveSummary | null, installed: InstalledPlugIn
       ? [
           { route: routes.party, label: 'Party', icon: 'team' as const },
           { route: routes.box, label: 'Pokemon Box', icon: 'inbox' as const },
+          ...(game.version === 'Crystal' && game.format === null ? [{ route: routes.pokedex, label: 'Pokédex', icon: 'inbox' as const }] : []),
           { route: routes.items, label: 'Items', icon: 'shop' as const },
           ...(game.hasEvents && supports(game, 'events') ? [{ route: routes.events, label: 'Events', icon: 'flag' as const }] : []),
         ]

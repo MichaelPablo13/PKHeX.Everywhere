@@ -23,6 +23,24 @@ public static class BoxHandlers
     public static string Showdown(Game game) => game.Trainer.PokemonBox.Showdown();
 
     /// <summary>
+    /// Releases the Pokémon in a box slot if its id still matches. Fails with <c>not-found</c> if the slot has changed,
+    /// is empty, belongs to the party, is protected or is a shadow Pokémon. In Crystal, clears caught when no other
+    /// copy is in the box, party or daycare; seen is unchanged.
+    /// </summary>
+    /// <param name="at">The box slot containing the Pokémon.</param>
+    /// <param name="id">The Pokémon id returned by <c>box.get</c>.</param>
+    [Command("box.release", Topics.Box, Topics.Draft)]
+    public static void Release(Session session, Game game, PokemonHandle at, PokemonId id)
+    {
+        if (at.Source != SlotSource.Box || at.Box is not { } box ||
+            box < 0 || box >= game.SaveFile.BoxCount || at.Slot < 0 || at.Slot >= game.SaveFile.BoxSlotCount ||
+            !game.Trainer.PokemonBox.Release(box * game.SaveFile.BoxSlotCount + at.Slot, id.Value))
+            throw new EngineException(ErrorCodes.NotFound, "That Pokémon is no longer available for release.");
+
+        if (session.Draft?.From == at) session.Draft = null;
+    }
+
+    /// <summary>
     /// Shows how <c>box.addFromFile</c> would add a Pokémon file to the loaded save. Nothing is written.
     /// Fails with <c>unparseable</c> when the bytes aren't a Pokémon, <c>not-in-game</c> when the game doesn't have its species,
     /// and <c>conversion-failed</c> when PKHeX can't convert it at all.
@@ -56,11 +74,7 @@ public static class BoxHandlers
     [Command("box.addEncounter", Topics.Box)]
     public static AddedPokemon AddEncounter(Session session, Game game, int index)
     {
-        game.Require(Capability.Encounters);
-        if (session.Encounters is not { } encounters || index < 0 || index >= encounters.Count)
-            throw new EngineException(ErrorCodes.NotFound, "That encounter isn't in the latest search. Search again.");
-
-        return AddToBox(session, game, encounters[index].ConvertToPokemon(), PokemonAddSource.Encounter);
+        return AddToBox(session, game, EncounterHandlers.Prepare(session, game, index), PokemonAddSource.Encounter);
     }
 
     private static Transfers.PokemonImport Import(Game game, byte[] bytes)
@@ -94,7 +108,7 @@ public static class BoxHandlers
         }
     }
 
-    private static AddedPokemon AddToBox(Session session, Game game, Pokemon pokemon, PokemonAddSource source)
+    internal static AddedPokemon AddToBox(Session session, Game game, Pokemon pokemon, PokemonAddSource source)
     {
         var box = game.Trainer.PokemonBox;
         if (!box.AddOnEmptySlot(pokemon, out var index))

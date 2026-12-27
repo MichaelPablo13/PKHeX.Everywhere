@@ -30,6 +30,30 @@ public class EncounterEventsHandlerTests
         Events(Loaded(SaveFilePath.Yellow), Species.Mew).Should().NotBeEmpty()
             .And.OnlyContain(row => row!["species"]!.GetValue<string>() == "Mew");
 
+    [Theory]
+    [InlineData(Species.Articuno)]
+    [InlineData(Species.Zapdos)]
+    [InlineData(Species.Moltres)]
+    [InlineData(Species.Mewtwo)]
+    [InlineData(Species.Mew)]
+    public void CrystalCanSearchAndAddAFirstGenerationEncounter(Species species)
+    {
+        var session = Loaded(SaveFilePath.Crystal);
+        var game = session.Game!;
+        var versions = Value(Dispatch(session, "encounters.versions", "[]"))!["versions"]!.AsArray();
+        versions.Should().Contain(version => version!["id"]!.GetValue<int>() == (int)GameVersion.RD);
+        var rows = Value(Dispatch(session, "encounters.search", Args((int)GameVersion.RD, (int)species)))!.AsArray();
+        var row = rows.First(r => r!["speciesId"]!.GetValue<int>() == (int)species)!;
+        var index = game.SaveFile.NextOpenBoxSlot();
+
+        Value(Dispatch(session, "box.addEncounter", Args(row["index"]!.GetValue<int>())));
+
+        var loaded = Game.LoadFrom(game.ToByteArray(), "crystal.sav");
+        var pokemon = loaded.SaveFile.GetBoxSlotAtIndex(index);
+        pokemon.Species.Should().Be((ushort)species);
+        LegalIn(loaded.SaveFile, pokemon).Should().BeTrue();
+    }
+
     [Fact]
     public void ARecipientsEventHasNoTrainer() =>
         Events(Loaded(SaveFilePath.Emerald)).Should().Contain(row =>

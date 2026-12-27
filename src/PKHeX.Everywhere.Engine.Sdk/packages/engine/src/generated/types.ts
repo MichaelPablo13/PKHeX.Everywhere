@@ -243,7 +243,7 @@ export interface EncounterRow {
 
 /** The games whose encounters `encounters.search` can look up for the loaded save, returned by `encounters.versions`. */
 export interface EncounterVersions {
-  /** The games from the save's generation. */
+  /** The games whose encounters can reach this save, including Generation 1 games for compatible Generation 2 saves. */
   versions: VersionEntry[]
   /** The loaded save's PKHeX `GameVersion` value, to preselect. Saves that can't tell paired games apart report one of the pair. */
   default: number
@@ -721,6 +721,48 @@ export interface PlugInUpdated {
 export interface PokedexCount {
   seen: number
   caught: number
+}
+
+/** A Crystal Pokédex entry and its status in the loaded save. */
+export interface PokedexEntry {
+  /** The National Pokédex number. */
+  id: number
+  /** The species name. */
+  name: string
+  /** Whether the save records the species as seen. */
+  seen: boolean
+  /** Whether the save records the species as caught. */
+  caught: boolean
+}
+
+/** A possible origin for a Pokémon prepared by `pokedex.preview`. */
+export interface PokedexOrigin {
+  /** The species that was encountered. */
+  species: string
+  /** A game in which the encounter can occur. */
+  version: string
+  /** The encounter location, if known. */
+  location: string
+  /** The encounter type. */
+  encounter: string
+  /** Possible evolution steps after the encounter. */
+  evolutionSteps: string[]
+  /** The possible origin is a Generation 1 game, requiring the Time Capsule to reach Crystal. */
+  viaTimeCapsule: boolean
+}
+
+/** A Pokémon prepared for review before adding it to a Crystal box. */
+export interface PokedexPreview {
+  /** Identifies this preview. A later preview or save load invalidates it. */
+  token: string
+  /** The Pokémon that will be added. */
+  pokemon: PokemonPreview
+  /** A possible encounter and evolution path. */
+  origin: PokedexOrigin
+  /** Stored met time: 0 for none, 1 for morning, 2 for day, 3 for night, or null when no met data is stored. */
+  timeOfDay: number | null
+  /** Met times that pass legality checks for the same species, game and location. */
+  legalTimes: number[]
 }
 
 /** Where a Pokémon added to the box came from: an imported Pokémon file (`box.addFromFile`) or an encounter search result (`box.addEncounter`). */

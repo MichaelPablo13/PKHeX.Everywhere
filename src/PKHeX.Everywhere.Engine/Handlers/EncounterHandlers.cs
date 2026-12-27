@@ -1,6 +1,8 @@
 using PKHeX.Everywhere.Engine.Dtos;
 using PKHeX.Facade;
+using PKHeX.Facade.Extensions;
 using PKHeX.Facade.Repositories;
+using Pokemon = PKHeX.Facade.Pokemons.Pokemon;
 
 namespace PKHeX.Everywhere.Engine.Handlers;
 
@@ -43,5 +45,23 @@ public static class EncounterHandlers
         var encounters = game.PokemonRepository.FindEncounter(gameVersion.Version, gameSpecies.Species).ToList();
         session.Encounters = encounters;
         return encounters.Select((encounter, index) => encounter.ToRow(index)).ToArray();
+    }
+
+    /// <summary>
+    /// Opens an encounter from the latest search as an editable draft without adding it to the save.
+    /// Use <c>pokemon.addToBox</c> to save it. A later draft replaces it.
+    /// Fails with <c>not-found</c> if the index is not in the latest search.
+    /// </summary>
+    /// <param name="index">The row's index in the latest encounter search.</param>
+    [Command("encounters.edit", Topics.Draft)]
+    public static void Edit(Session session, Game game, int index) =>
+        session.Draft = new Draft(Prepare(session, game, index), null);
+
+    internal static Pokemon Prepare(Session session, Game game, int index)
+    {
+        game.Require(Capability.Encounters);
+        if (session.Encounters is not { } encounters || index < 0 || index >= encounters.Count)
+            throw new EngineException(ErrorCodes.NotFound, "That encounter isn't in the latest search. Search again.");
+        return encounters[index].ConvertToPokemon();
     }
 }
