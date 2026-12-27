@@ -6,7 +6,7 @@ import { NumberFilter } from './filters/NumberFilter'
 import { containsText } from './filters/containsText'
 import { TextFilter } from './filters/TextFilter'
 
-const leadingColumns: TableColumnsType<PokemonSummary> = [
+const leadingColumns = (showNickname: boolean): TableColumnsType<PokemonSummary> => [
   {
     key: 'sprite',
     width: 80,
@@ -15,9 +15,15 @@ const leadingColumns: TableColumnsType<PokemonSummary> = [
   {
     title: 'Name',
     dataIndex: 'species',
+    render: (_, pokemon) => {
+      const nickname = pokemon.nickname.trim()
+      return showNickname && nickname && nickname.toLowerCase() !== pokemon.species.toLowerCase()
+        ? `${pokemon.species} (${nickname})`
+        : pokemon.species
+    },
     sorter: (a, b) => a.species.localeCompare(b.species),
     filterDropdown: (props) => <TextFilter {...props} placeholder="Name" />,
-    onFilter: (value, pokemon) => containsText(pokemon.species, value),
+    onFilter: (value, pokemon) => containsText(pokemon.species, value) || (showNickname && containsText(pokemon.nickname, value)),
   },
   {
     title: 'Level',
@@ -40,16 +46,17 @@ interface PokemonTableProps {
   pokemon: PokemonSummary[]
   extraColumns?: TableColumnsType<PokemonSummary>
   actions?: boolean
+  showNickname?: boolean
   selected?: PokemonSummary[]
   onSelectedChange?: (selected: PokemonSummary[]) => void
 }
 
-export function PokemonTable({ pokemon, extraColumns = [], actions = true, selected = [], onSelectedChange }: PokemonTableProps) {
+export function PokemonTable({ pokemon, extraColumns = [], actions = true, showNickname = false, selected = [], onSelectedChange }: PokemonTableProps) {
   return (
     <Table<PokemonSummary>
       rowKey={rowKey}
       dataSource={pokemon}
-      columns={[...leadingColumns, ...extraColumns, ...(actions ? [actionColumn] : [])]}
+      columns={[...leadingColumns(showNickname), ...extraColumns, ...(actions ? [actionColumn] : [])]}
       rowSelection={
         onSelectedChange && {
           selectedRowKeys: selected.map(rowKey),

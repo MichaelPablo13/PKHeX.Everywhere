@@ -14,7 +14,8 @@ vi.mock('@pkhex-everywhere/react', () => ({
   useEngine: () => ({}),
 }))
 vi.mock('../../components/PokemonTable', () => ({
-  PokemonTable: ({ pokemon }: { pokemon: { species: string }[] }) => <div>{pokemon.map((p) => <span key={p.species}>{p.species}</span>)}</div>,
+  PokemonTable: ({ pokemon, showNickname }: { pokemon: { species: string; nickname: string }[]; showNickname?: boolean }) =>
+    <div>{pokemon.map((p) => <span key={p.species}>{p.species}{showNickname && ` (${p.nickname})`}</span>)}</div>,
 }))
 vi.mock('../../hooks/useSupports', () => ({ useSupports: () => false }))
 vi.mock('../../hooks/useCopyShowdown', () => ({ useCopyShowdown: () => vi.fn() }))
@@ -35,6 +36,7 @@ it('filters boxed Pokémon by species or nickname without changing the box', asy
   }
   await search('spar')
   expect(container.textContent).toContain('Pikachu')
+  expect(container.textContent).toContain('Sparky')
   expect(container.textContent).not.toContain('Mew')
   await search('MEW')
   expect(container.textContent).toContain('Mew')

@@ -82,6 +82,7 @@ export default function BoxPage() {
       <Input aria-label="Search Pokémon box" placeholder="Search by species or nickname" allowClear value={search} onChange={(event) => setSearch(event.target.value)} style={{ maxWidth: 320 }} />
       <PokemonTable
         pokemon={visible}
+        showNickname
         extraColumns={[...boxColumns, {
           key: 'release',
           render: (_, pokemon) => <ReleaseButton
