@@ -54,10 +54,23 @@ it('shows all encounters even with an old trade filter in history', async () => 
   </Routes></App></MemoryRouter>)
   expect(container.querySelector('input[aria-label="Filter encounter type"]')).toBeNull()
   expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['0', '1'])
+  expect(container.querySelector('.ant-pagination')).not.toBeNull()
   await act(async () => { container.querySelector<HTMLButtonElement>('tr[data-row-key="1"] button')!.click() })
   expect(edit).toHaveBeenCalledWith(1)
   await act(async () => { [...container.querySelectorAll('button')].find((button) => button.textContent === 'Add to box')!.click() })
   expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['0', '1'])
+}, 20_000)
+
+it('paginates encounter results', async () => {
+  encounters.push(...Array.from({ length: 9 }, (_, i) => ({ ...encounters[0], index: i + 2 })))
+  try {
+    const { container } = render(<MemoryRouter><App><EncountersPage version={1} species={151} /></App></MemoryRouter>)
+    expect(container.querySelectorAll('tr[data-row-key]')).toHaveLength(10)
+    await act(async () => { container.querySelector<HTMLButtonElement>('.ant-pagination-next button')!.click() })
+    expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['10'])
+  } finally {
+    encounters.splice(2)
+  }
 }, 20_000)
 
 it('restores encounter filters after adding the edited Pokémon', async () => {

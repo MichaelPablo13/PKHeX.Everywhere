@@ -97,7 +97,7 @@ export function EncountersTable({ encounters, opening, onOpen, tableState, onTab
       onChange={tableState && onTableStateChange ? (...args) => onTableStateChange(nextTableState(...args)) : undefined}
       size="small"
       scroll={{ x: 'max-content' }}
-      pagination={{ hideOnSinglePage: true, ...(tableState && { current: tableState.page, pageSize: tableState.pageSize }) }}
+      pagination={{ ...(tableState && { current: tableState.page, pageSize: tableState.pageSize }) }}
     />
   )
 }
