@@ -231,6 +231,8 @@ export interface EncounterRow {
   name: string
   /** Whether the encounter gives an egg. */
   isEgg: boolean
+  /** Whether the Pokémon comes from an in-game trade, rather than a trade with another player. */
+  isInGameTrade: boolean
   /** The Poké Ball the encounter always uses, or null when it has no fixed ball. */
   ball: string | null
   /** The encounter's level, such as `5`, or its range, such as `3-7`. */

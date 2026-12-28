@@ -1,5 +1,5 @@
 import { Suspense, useState } from 'react'
-import { App, Flex, Spin } from 'antd'
+import { App, Flex, Select, Spin } from 'antd'
 import { Link } from 'react-router'
 import { EngineError, type EncounterRow } from '@pkhex-everywhere/engine'
 import { useEngine, useLoadedGame, useQuery } from '@pkhex-everywhere/react'
@@ -64,8 +64,11 @@ function Encounters({ version, species, alternatives }: { version: number; speci
   const navigate = useNavigate()
   const { notification } = App.useApp()
   const [opening, setOpening] = useState<number>()
-  const [view, setView] = useHistoryState('encountersView', { version, species, table: initialTableState(10) })
-  const table = view.version === version && view.species === species ? view.table : initialTableState(10)
+  const [view, setView] = useHistoryState('encountersView', { version, species, type: 'all', table: initialTableState(10) })
+  const sameSearch = view.version === version && view.species === species
+  const table = sameSearch ? view.table : initialTableState(10)
+  const type = sameSearch ? view.type ?? 'all' : 'all'
+  const visible = type === 'trade' ? encounters.filter((encounter) => encounter.isInGameTrade) : encounters
 
   const open = async (encounter: EncounterRow) => {
     setOpening(encounter.index)
@@ -83,12 +86,20 @@ function Encounters({ version, species, alternatives }: { version: number; speci
   }
 
   return <>
+    <Select
+      aria-label="Filter encounter type"
+      value={type}
+      onChange={(next: string) => setView({ version, species, type: next, table: { ...table, page: 1 } })}
+      options={[{ value: 'all', label: 'All encounters' }, { value: 'trade', label: 'In-game trades' }]}
+      style={{ width: 200 }}
+    />
+    {type === 'trade' && visible.length === 0 && <span>No in-game trade encounters found for this search.</span>}
     {encounters.length === 0 && alternatives.length > 1 && <Flex gap="small" wrap>
       <span>No encounters in this game. Try:</span>
       {alternatives.filter((entry) => entry.id !== version).map((entry) => (
         <Link key={entry.id} to={routes.encounters({ version: entry.id, species })}>{entry.name}</Link>
       ))}
     </Flex>}
-    <EncountersTable encounters={encounters} opening={opening} onOpen={open} tableState={table} onTableStateChange={(next) => setView({ version, species, table: next })} />
+    <EncountersTable encounters={visible} opening={opening} onOpen={open} tableState={table} onTableStateChange={(next) => setView({ version, species, type, table: next })} />
   </>
 }

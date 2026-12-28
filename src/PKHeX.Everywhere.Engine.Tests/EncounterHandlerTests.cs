@@ -79,6 +79,31 @@ public class EncounterHandlerTests
         Error(Dispatch(new Session(), "encounters.search", Args((int)GameVersion.E, (int)Species.Abra))).Should().Be("no-save");
 
     [Theory]
+    [InlineData(SaveFilePath.Crystal, GameVersion.C, Species.Onix)]
+    [InlineData(SaveFilePath.Crystal, GameVersion.RD, Species.MrMime)]
+    [InlineData(SaveFilePath.Emerald, GameVersion.E, Species.Seedot)]
+    public void SearchIdentifiesInGameTradesAndOpensLegalDrafts(string saveFile, GameVersion version, Species species)
+    {
+        var session = Loaded(saveFile);
+        var rows = Value(Dispatch(session, "encounters.search", Args((int)version, (int)species)))!.AsArray();
+        var trade = rows.First(row => row!["speciesId"]!.GetValue<int>() == (int)species && row["isInGameTrade"]!.GetValue<bool>())!;
+        if (species == Species.Onix) rows.Should().Contain(row => !row!["isInGameTrade"]!.GetValue<bool>());
+        trade["name"]!.GetValue<string>().Should().Be("In-game Trade");
+
+        Value(Dispatch(session, "encounters.edit", Args(trade["index"]!.GetValue<int>())));
+        var draft = Value(Dispatch(session, "pokemon.details", Args(PokemonHandle.Draft())))!;
+        draft["species"]!.GetValue<int>().Should().Be((int)species);
+        draft["legality"]!["valid"]!.GetValue<bool>().Should().BeTrue(draft["legality"]!.ToJsonString());
+
+        var added = Value(Dispatch(session, "pokemon.addToBox", "[]"))!;
+        var saved = Value(Dispatch(session, "pokemon.details", $"[{added["at"]!.ToJsonString()}]"))!;
+        saved["originalTrainerName"]!.GetValue<string>().Should().Be(draft["originalTrainerName"]!.GetValue<string>());
+        saved["trainerId"]!.GetValue<uint>().Should().Be(draft["trainerId"]!.GetValue<uint>());
+        saved["nickname"]!.GetValue<string>().Should().Be(draft["nickname"]!.GetValue<string>());
+        saved["legality"]!["valid"]!.GetValue<bool>().Should().BeTrue(saved["legality"]!.ToJsonString());
+    }
+
+    [Theory]
     [SupportedSaveFiles(Except = [SaveFilePath.Unbound, SaveFilePath.Unbound21, SaveFilePath.RadicalRed, SaveFilePath.Imperium, SaveFilePath.HeartAndSoul])] // the hacks don't support Encounters
     public void AddEncounterAddsTheRowsSpeciesToTheFirstEmptyBoxSlot(string saveFile)
     {

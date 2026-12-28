@@ -164,6 +164,11 @@ public class Encounter
 
     public IEncounterable Data { get; }
 
+    public bool IsInGameTrade => Data is EncounterTrade1 or EncounterTrade2 or EncounterTrade3 or EncounterTrade3XD
+        or EncounterTrade4PID or EncounterTrade4RanchGift or EncounterTrade5BW or EncounterTrade5B2W2
+        or EncounterTrade6 or EncounterTrade7 or EncounterTrade7b or EncounterTrade8 or EncounterTrade8b
+        or EncounterTrade9 or EncounterTrade9a;
+
     public LocationDefinition Location
     {
         get

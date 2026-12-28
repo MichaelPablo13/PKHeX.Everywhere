@@ -23,6 +23,7 @@ public record EncounterVersions(VersionEntry[] Versions, int Default);
 /// <param name="Form">The form the encounter yields. Its name is empty when the form has none.</param>
 /// <param name="Name">PKHeX's description of the encounter.</param>
 /// <param name="IsEgg">Whether the encounter gives an egg.</param>
+/// <param name="IsInGameTrade">Whether the Pokémon comes from an in-game trade, rather than a trade with another player.</param>
 /// <param name="Ball">The Poké Ball the encounter always uses, or null when it has no fixed ball.</param>
 /// <param name="LevelRange">The encounter's level, such as <c>5</c>, or its range, such as <c>3-7</c>.</param>
 /// <param name="Location">Where the encounter happens. For eggs, the egg location.</param>
@@ -34,6 +35,7 @@ public record EncounterRow(
     PokemonForm Form,
     string Name,
     bool IsEgg,
+    bool IsInGameTrade,
     string? Ball,
     string LevelRange,
     string Location,
@@ -83,6 +85,7 @@ public static class EncounterMapping
             new PokemonForm(encounter.Data.Form, encounter.Form?.Name ?? ""),
             encounter.Data.LongName,
             encounter.Data.IsEgg,
+            encounter.IsInGameTrade,
             ball.IsNone ? null : ball.Name,
             encounter.LevelRange.Format,
             encounter.Location.Name,

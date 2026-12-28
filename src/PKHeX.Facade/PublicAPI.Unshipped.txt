@@ -15,6 +15,7 @@ PKHeX.Facade.CrystalPokedexMatch.Pokemon.get -> PKHeX.Facade.Pokemons.Pokemon!
 PKHeX.Facade.CrystalPokedexMatch.Origin.get -> PKHeX.Facade.Repositories.Encounter!
 PKHeX.Facade.CrystalPokedexMatch.EvolutionSteps.get -> System.Collections.Generic.IReadOnlyList<string!>!
 PKHeX.Facade.CrystalPokedexMatch.ViaTimeCapsule.get -> bool
+PKHeX.Facade.Repositories.Encounter.IsInGameTrade.get -> bool
 PKHeX.Facade.Game.CrystalPokedex.get -> PKHeX.Facade.CrystalPokedex!
 PKHeX.Facade.PokemonBox.Release(int index, string! expectedId) -> bool
 *REMOVED*PKHeX.Facade.Abstractions.IMoveList
