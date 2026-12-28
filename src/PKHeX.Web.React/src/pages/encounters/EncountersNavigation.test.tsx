@@ -3,6 +3,7 @@ import { App } from 'antd'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { render } from '../../testing/render'
+import { initialTableState } from '../../components/tableState'
 import EncountersPage from './EncountersPage'
 import PokedexDraftPage from '../pokemon-editor/PokedexDraftPage'
 
@@ -41,36 +42,22 @@ beforeAll(() => {
 })
 beforeEach(() => vi.clearAllMocks())
 
-it('filters for in-game trades, opens the correct encounter and restores the filter', async () => {
-  const { container } = render(<MemoryRouter initialEntries={['/pokemon/search-encounter?version=1&species=151']}><App><Routes>
+it('shows all encounters even with an old trade filter in history', async () => {
+  const previous = {
+    pathname: '/pokemon/search-encounter',
+    search: '?version=1&species=151',
+    state: { encountersView: { version: 1, species: 151, type: 'trade', table: initialTableState(10) } },
+  }
+  const { container } = render(<MemoryRouter initialEntries={[previous]}><App><Routes>
     <Route path="/pokemon/search-encounter" element={<EncountersPage version={1} species={151} />} />
     <Route path="/pokemon/encounter-draft" element={<PokedexDraftPage origin="encounters" />} />
   </Routes></App></MemoryRouter>)
-  const select = container.querySelector('input[aria-label="Filter encounter type"]')!.closest('.ant-select-content')!
-  await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); select.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-  const option = [...document.body.querySelectorAll('.ant-select-item-option')].find((item) => item.textContent === 'In-game trades')!
-  await act(async () => { option.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-  expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['1'])
-  await act(async () => { container.querySelector<HTMLButtonElement>('tbody button')!.click() })
+  expect(container.querySelector('input[aria-label="Filter encounter type"]')).toBeNull()
+  expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['0', '1'])
+  await act(async () => { container.querySelector<HTMLButtonElement>('tr[data-row-key="1"] button')!.click() })
   expect(edit).toHaveBeenCalledWith(1)
   await act(async () => { [...container.querySelectorAll('button')].find((button) => button.textContent === 'Add to box')!.click() })
-  expect(container.querySelector('input[aria-label="Filter encounter type"]')!.closest('.ant-select')!.textContent).toContain('In-game trades')
-  expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['1'])
-}, 20_000)
-
-it('explains when no in-game trade is available', async () => {
-  encounters[1].isInGameTrade = false
-  try {
-    const { container } = render(<MemoryRouter><App><EncountersPage version={1} species={151} /></App></MemoryRouter>)
-    const select = container.querySelector('input[aria-label="Filter encounter type"]')!.closest('.ant-select-content')!
-    await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); select.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    const option = [...document.body.querySelectorAll('.ant-select-item-option')].find((item) => item.textContent === 'In-game trades')!
-    await act(async () => { option.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
-    expect(container.textContent).toContain('No in-game trade encounters found for this search.')
-    expect(container.querySelectorAll('tr[data-row-key]')).toHaveLength(0)
-  } finally {
-    encounters[1].isInGameTrade = true
-  }
+  expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['0', '1'])
 }, 20_000)
 
 it('restores encounter filters after adding the edited Pokémon', async () => {
