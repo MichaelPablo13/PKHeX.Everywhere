@@ -121,6 +121,30 @@ public class PokemonMetConditionsPatchTests
     public void OffersNoMetLocationsInGenerationOne() =>
         Game.LoadFrom(SaveFilePath.Yellow).Trainer.Party.Pokemons[0].Options().MetLocations.Should().BeEmpty();
 
+    [Fact]
+    public void CrystalLabelsTheTradeLocationAndOnlyChangesTheLocation()
+    {
+        var pokemon = SaveFilePath.Load(SaveFilePath.Crystal).Trainer.Party.Pokemons[0];
+        var expected = (PK2)pokemon.Pkm.Clone();
+        expected.MetLocation = Locations.LinkTrade2NPC;
+
+        pokemon.Options().MetLocations.Should().ContainSingle(l => l.Id == Locations.LinkTrade2NPC)
+            .Which.Name.Should().Contain("in-game trade");
+        pokemon.Update(new PokemonPatch(MetLocation: Locations.LinkTrade2NPC));
+
+        pokemon.Pkm.MetLocation.Should().Be(Locations.LinkTrade2NPC);
+        pokemon.Pkm.Data.ToArray().Should().Equal(expected.Data.ToArray());
+    }
+
+    [Fact]
+    public void DoesNotRelabelTheSameLocationIdInOtherGenerations()
+    {
+        var pokemon = SaveFilePath.Load(SaveFilePath.HgSs).Trainer.Party.Pokemons[0];
+
+        pokemon.Options().MetLocations.Should().ContainSingle(l => l.Id == Locations.LinkTrade2NPC)
+            .Which.Name.Should().NotContain("in-game trade");
+    }
+
     public static TheoryData<string, PokemonPatch, string> UnstorableValues() => new()
     {
         { SaveFilePath.HgSs, new PokemonPatch(Version: (int)GameVersion.SL), nameof(PokemonPatch.Version) },

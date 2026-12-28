@@ -48,7 +48,9 @@ public class PKHeXGameData : IGameDataSource
         ? []
         : GameInfo.GetLocationList(MetLocationVersion(origin, _save), _save.Context, egg)
             .DistinctBy(location => location.Value)
-            .Select(ToChoice)
+            .Select(location => _save.Context == EntityContext.Gen2 && !egg && location.Value == Locations.LinkTrade2NPC
+                ? new Choice(location.Value, $"{location.Text} (includes in-game trades)")
+                : ToChoice(location))
             .ToArray();
 
     public virtual string? NameOf(GameDataKind kind, int id) => null;
