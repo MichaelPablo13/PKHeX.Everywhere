@@ -1,12 +1,15 @@
 import { act } from 'react'
 import { App } from 'antd'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from '../../testing/render'
 import PokedexPage from './PokedexPage'
+import PokedexDraftPage from '../pokemon-editor/PokedexDraftPage'
 
-const { add, preview, entries, boxes, boxed } = vi.hoisted(() => ({
+const { add, preview, getDraft, addToBox, entries, boxes, boxed } = vi.hoisted(() => ({
   add: vi.fn().mockResolvedValue({}),
+  getDraft: vi.fn().mockResolvedValue({}),
+  addToBox: vi.fn().mockResolvedValue({ id: 'mew', at: { source: 'box', box: 0, slot: 0 } }),
   preview: vi.fn().mockResolvedValue({
     token: 'preview-1',
     pokemon: { speciesId: 150, species: 'Mewtwo', nickname: 'Mewtwo', level: 70, gender: 'genderless', isShiny: false },
@@ -21,10 +24,12 @@ const { add, preview, entries, boxes, boxed } = vi.hoisted(() => ({
   boxes: [{ box: 0, name: null, slots: 20 }],
   boxed: [{}],
 }))
+const engine = { pokedex: { preview, editPreview: add }, pokemon: { get: getDraft, addToBox } }
 vi.mock('@pkhex-everywhere/react', () => ({
-  useEngine: () => ({ pokedex: { preview, editPreview: add } }),
+  useEngine: () => engine,
   useQuery: (name: string) => name === 'pokedex.list' ? entries : name === 'box.list' ? boxes : boxed,
 }))
+vi.mock('../pokemon-editor/DraftEditor', () => ({ DraftEditor: ({ actions }: { actions: React.ReactNode }) => <div>Editable draft{actions}</div> }))
 
 const page = () => <MemoryRouter><App><PokedexPage /></App></MemoryRouter>
 
@@ -48,6 +53,36 @@ beforeEach(() => {
 })
 
 describe('PokedexPage', () => {
+  it('restores search, status and sorting after adding a Pokémon', async () => {
+    const { container } = render(<MemoryRouter initialEntries={['/pokedex']}><App><Routes>
+      <Route path="/pokedex" element={<PokedexPage />} />
+      <Route path="/pokemon/pokedex-draft" element={<PokedexDraftPage />} />
+    </Routes></App></MemoryRouter>)
+    const search = container.querySelector<HTMLInputElement>('input[aria-label="Search Pokédex"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, 'mew')
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const select = container.querySelector('input[aria-label="Filter by Pokédex status"]')!.closest('.ant-select-content')!
+    await act(async () => { select.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); select.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    const option = [...document.body.querySelectorAll('.ant-select-item-option')].find((item) => item.textContent === 'Seen')!
+    await act(async () => { option.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    const header = [...container.querySelectorAll<HTMLElement>('th')].find((cell) => cell.textContent === '#')!
+    await act(async () => { header.click() })
+    await act(async () => { header.click() })
+    expect(container.querySelector('tr[data-row-key]')!.getAttribute('data-row-key')).toBe('151')
+    await act(async () => { container.querySelector('tr[data-row-key="151"] button')!.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
+    const edit = [...document.body.querySelectorAll('button')].find((button) => button.textContent === 'Edit Pokémon')!
+    await act(async () => { edit.click() })
+    expect(container.textContent).toContain('Editable draft')
+    await act(async () => { [...container.querySelectorAll('button')].find((button) => button.textContent === 'Add to box')!.click() })
+    expect(addToBox).toHaveBeenCalledOnce()
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Search Pokédex"]')!.value).toBe('mew')
+    expect(container.querySelector('input[aria-label="Filter by Pokédex status"]')!.closest('.ant-select')!.textContent).toContain('Seen')
+    expect([...container.querySelectorAll('tr[data-row-key]')].map((row) => row.getAttribute('data-row-key'))).toEqual(['151', '150'])
+    expect([...container.querySelectorAll('th')].find((cell) => cell.textContent === '#')!.getAttribute('aria-sort')).toBe('descending')
+  })
+
   it('groups evolution families in stage order, including branches and later species', async () => {
     entries.splice(0, entries.length,
       { id: 25, name: 'Pikachu', seen: true, caught: true, evolutionFamily: 172, evolutionStage: 1 },

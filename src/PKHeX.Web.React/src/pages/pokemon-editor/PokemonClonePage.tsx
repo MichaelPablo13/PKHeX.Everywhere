@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { App, Button, Result, Spin } from 'antd'
+import { useLocation, useNavigate as useRouterNavigate } from 'react-router'
 import { EngineError } from '@pkhex-everywhere/engine'
 import { useBox, useEngine, useParty } from '@pkhex-everywhere/react'
 import { useNavigate } from '../../host'
@@ -17,6 +18,8 @@ export default function PokemonClonePage({ source, id }: PokemonClonePageProps) 
   const { box } = useBox()
   const engine = useEngine()
   const navigate = useNavigate()
+  const navigateHistory = useRouterNavigate()
+  const returnToPrevious = (useLocation().state as { returnToPrevious?: boolean } | null)?.returnToPrevious === true
   const { notification } = App.useApp()
   const [phase, setPhase] = useState<'opening' | 'editing' | 'adding'>('opening')
 
@@ -39,8 +42,11 @@ export default function PokemonClonePage({ source, id }: PokemonClonePageProps) 
     try {
       const added = await engine.pokemon.addToBox()
       notification.success({ title: `${saved.species} cloned` })
-      await navigate(routes.box, { replace: true })
-      await navigate(routes.pokemon(added))
+      if (returnToPrevious) await navigateHistory(-1)
+      else {
+        await navigate(routes.box, { replace: true })
+        await navigate(routes.pokemon(added))
+      }
     } catch (error) {
       setPhase('editing')
       if (!(error instanceof EngineError)) throw error

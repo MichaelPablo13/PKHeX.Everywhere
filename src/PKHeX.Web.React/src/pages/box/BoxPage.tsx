@@ -5,7 +5,9 @@ import { useBox, useEngine, useLoadedGame } from '@pkhex-everywhere/react'
 import { ButtonOrMenu } from '../../components/ButtonOrMenu'
 import { PageHeader } from '../../components/PageHeader'
 import { PokemonTable } from '../../components/PokemonTable'
+import { initialTableState } from '../../components/tableState'
 import { useCopyShowdown } from '../../hooks/useCopyShowdown'
+import { useHistoryState } from '../../hooks/useHistoryState'
 import { useSupports } from '../../hooks/useSupports'
 import { openCalculator, useNavigate } from '../../host'
 import { routes } from '../../routes'
@@ -30,10 +32,10 @@ export default function BoxPage() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [transferring, setTransferring] = useState(false)
-  const [search, setSearch] = useState('')
+  const [view, setView] = useHistoryState('boxView', { search: '', table: initialTableState(10) })
 
   const selected = box.filter((pokemon) => selectedKeys.includes(selectionKey(pokemon)))
-  const term = search.trim().toLowerCase()
+  const term = view.search.trim().toLowerCase()
   const visible = box.filter((pokemon) => pokemon.species.toLowerCase().includes(term) || pokemon.nickname.toLowerCase().includes(term))
 
   const openSelectedInCalculator = async () => {
@@ -79,10 +81,12 @@ export default function BoxPage() {
           </>
         }
       />
-      <Input aria-label="Search Pokémon box" placeholder="Search by species or nickname" allowClear value={search} onChange={(event) => setSearch(event.target.value)} style={{ maxWidth: 320 }} />
+      <Input aria-label="Search Pokémon box" placeholder="Search by species or nickname" allowClear value={view.search} onChange={(event) => setView({ ...view, search: event.target.value, table: { ...view.table, page: 1 } })} style={{ maxWidth: 320 }} />
       <PokemonTable
         pokemon={visible}
         showNickname
+        tableState={view.table}
+        onTableStateChange={(table) => setView({ ...view, table })}
         extraColumns={[...(game?.format === null ? [pokedexColumn] : []), ...boxColumns]}
         extraActions={(pokemon) => <ReleaseButton
           pokemon={pokemon}

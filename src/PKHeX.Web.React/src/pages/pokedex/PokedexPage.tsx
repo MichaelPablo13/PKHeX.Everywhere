@@ -5,6 +5,8 @@ import { EngineError, type PokedexEntry, type PokedexPreview } from '@pkhex-ever
 import { useEngine, useQuery } from '@pkhex-everywhere/react'
 import { PageHeader } from '../../components/PageHeader'
 import { PokemonSprite } from '../../components/PokemonSprite'
+import { initialTableState, nextTableState, tableColumns } from '../../components/tableState'
+import { useHistoryState } from '../../hooks/useHistoryState'
 import { useNavigate } from '../../host'
 import { routes } from '../../routes'
 
@@ -15,23 +17,20 @@ export default function PokedexPage({ species }: { species?: number | null }) {
   const engine = useEngine()
   const navigate = useNavigate()
   const { notification } = App.useApp()
-  const [search, setSearch] = useState(species?.toString() ?? '')
-  const [status, setStatus] = useState('all')
+  const [view, setView] = useHistoryState('pokedexView', { search: species?.toString() ?? '', status: 'all', table: initialTableState(25) })
   const [loading, setLoading] = useState<number>()
   const [preview, setPreview] = useState<PokedexPreview>()
   const [time, setTime] = useState<number>()
   const [adding, setAdding] = useState(false)
-  const [pageSize, setPageSize] = useState(25)
-  const [page, setPage] = useState(1)
   const caught = entries.filter((entry) => entry.caught).length
   const speciesNames = new Map(entries.map((entry) => [entry.id, entry.name]))
   const freeSlots = Math.max(0, boxes.reduce((total, box) => total + box.slots, 0) - boxed.length)
   const visible = entries.filter((entry) => {
-    const term = search.trim().toLowerCase()
+    const term = view.search.trim().toLowerCase()
     const matchesSearch = /^\d+$/.test(term) ? entry.id === Number(term) : entry.name.toLowerCase().includes(term)
-    const matchesStatus = status === 'all' || (status === 'caught' && entry.caught) ||
-      (status === 'missing' && !entry.caught) || (status === 'seen' && entry.seen) ||
-      (status === 'not-seen' && !entry.seen)
+    const matchesStatus = view.status === 'all' || (view.status === 'caught' && entry.caught) ||
+      (view.status === 'missing' && !entry.caught) || (view.status === 'seen' && entry.seen) ||
+      (view.status === 'not-seen' && !entry.seen)
     return matchesSearch && matchesStatus
   })
 
@@ -55,7 +54,7 @@ export default function PokedexPage({ species }: { species?: number | null }) {
     try {
       await engine.pokedex.editPreview(preview.token, time === preview.timeOfDay ? undefined : time)
       setPreview(undefined)
-      await navigate(routes.pokedexDraft)
+      await navigate(routes.pokedexDraft, { state: { returnToPrevious: true } })
     } catch (error) {
       if (!(error instanceof EngineError)) throw error
       notification.error({ title: "Couldn't open the Pokémon", description: error.message })
@@ -72,8 +71,8 @@ export default function PokedexPage({ species }: { species?: number | null }) {
       <Typography.Text>Preview a legal encounter and any possible evolution steps before adding a Pokémon.</Typography.Text>
       <Link to={routes.searchEncounter}>Search encounters</Link>
       <Flex gap="small" wrap>
-        <Input aria-label="Search Pokédex" placeholder="Search by name or number" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} style={{ maxWidth: 320 }} />
-        <Select aria-label="Filter by Pokédex status" value={status} onChange={(value) => { setStatus(value); setPage(1) }} options={[
+        <Input aria-label="Search Pokédex" placeholder="Search by name or number" value={view.search} onChange={(event) => setView({ ...view, search: event.target.value, table: { ...view.table, page: 1 } })} style={{ maxWidth: 320 }} />
+        <Select aria-label="Filter by Pokédex status" value={view.status} onChange={(value) => setView({ ...view, status: value, table: { ...view.table, page: 1 } })} options={[
           { value: 'all', label: 'All species' },
           { value: 'caught', label: 'Caught' },
           { value: 'missing', label: 'Not caught' },
@@ -82,22 +81,21 @@ export default function PokedexPage({ species }: { species?: number | null }) {
         ]} style={{ minWidth: 160 }} />
       </Flex>
       <Table<PokedexEntry> rowKey="id" dataSource={visible} pagination={{
-        current: Math.min(page, Math.max(1, Math.ceil(visible.length / pageSize))),
-        pageSize,
+        current: Math.min(view.table.page, Math.max(1, Math.ceil(visible.length / view.table.pageSize))),
+        pageSize: view.table.pageSize,
         showSizeChanger: true,
         pageSizeOptions: [25, 50, 100],
-        onChange: (nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize) },
-      }} columns={[
-        { title: '#', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
-        { title: 'Pokémon', sorter: (a, b) => a.name.localeCompare(b.name), render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
-        { title: 'Evolution', sorter: (a, b) => a.evolutionFamily - b.evolutionFamily || a.evolutionStage - b.evolutionStage || a.id - b.id, render: (_, entry) => speciesNames.get(entry.evolutionFamily) ?? entry.name },
-        { title: 'Seen', sorter: (a, b) => Number(a.seen) - Number(b.seen), render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
-        { title: 'Caught', sorter: (a, b) => Number(a.caught) - Number(b.caught), render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
+      }} onChange={(...args) => setView({ ...view, table: nextTableState(...args) })} columns={tableColumns<PokedexEntry>([
+        { title: '#', key: 'id', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
+        { title: 'Pokémon', key: 'name', sorter: (a, b) => a.name.localeCompare(b.name), render: (_, entry) => <Flex align="center" gap="small"><PokemonSprite pokemon={{ speciesId: entry.id, species: entry.name }} />{entry.name}</Flex> },
+        { title: 'Evolution', key: 'evolution', sorter: (a, b) => a.evolutionFamily - b.evolutionFamily || a.evolutionStage - b.evolutionStage || a.id - b.id, render: (_, entry) => speciesNames.get(entry.evolutionFamily) ?? entry.name },
+        { title: 'Seen', key: 'seen', sorter: (a, b) => Number(a.seen) - Number(b.seen), render: (_, entry) => <Tag>{entry.seen ? 'Seen' : 'Not seen'}</Tag> },
+        { title: 'Caught', key: 'caught', sorter: (a, b) => Number(a.caught) - Number(b.caught), render: (_, entry) => <Tag color={entry.caught ? 'green' : undefined}>{entry.caught ? 'Caught' : 'Not caught'}</Tag> },
         { title: '', render: (_, entry) => <Flex gap="small" wrap>
           <Button disabled={loading !== undefined} loading={loading === entry.id} onClick={() => void showPreview(entry)}>Preview</Button>
           <Link to={`${routes.searchEncounter}?${new URLSearchParams({ species: String(entry.id) })}`}>Search encounters</Link>
         </Flex> },
-      ]} />
+      ], view.table)} />
       <Modal title="Preview Pokémon" open={preview !== undefined} onCancel={() => setPreview(undefined)} onOk={() => void add()} okText="Edit Pokémon" confirmLoading={adding}>
         {preview && <Flex vertical gap="small">
           {freeSlots === 0 && <Typography.Text type="danger">All box slots are full.</Typography.Text>}

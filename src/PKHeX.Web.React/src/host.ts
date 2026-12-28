@@ -32,9 +32,9 @@ export function changeCalculatorUrl(url: string) {
   calculatorUrlStore.set(settings.readCalculatorUrl())
 }
 
-export function useNavigate(): (url: string, options?: { replace?: boolean }) => Promise<void> {
+export function useNavigate(): (url: string, options?: { replace?: boolean; state?: unknown }) => Promise<void> {
   const navigate = useRouterNavigate()
-  return useCallback(async (url: string, { replace = false } = {}) => await navigate(url, { replace }), [navigate])
+  return useCallback(async (url: string, { replace = false, state } = {}) => await navigate(url, { replace, state }), [navigate])
 }
 
 export function openCalculator(showdown: string) {

@@ -6,7 +6,9 @@ import { useEngine, useLoadedGame, useQuery } from '@pkhex-everywhere/react'
 import { EncountersTable } from '../../components/EncountersTable'
 import { PageHeader } from '../../components/PageHeader'
 import { SpeciesSelect } from '../../components/SpeciesSelect'
+import { initialTableState } from '../../components/tableState'
 import { VersionSelect } from '../../components/VersionSelect'
+import { useHistoryState } from '../../hooks/useHistoryState'
 import { useNavigate } from '../../host'
 import { routes } from '../../routes'
 
@@ -62,6 +64,8 @@ function Encounters({ version, species, alternatives }: { version: number; speci
   const navigate = useNavigate()
   const { notification } = App.useApp()
   const [opening, setOpening] = useState<number>()
+  const [view, setView] = useHistoryState('encountersView', { version, species, table: initialTableState(10) })
+  const table = view.version === version && view.species === species ? view.table : initialTableState(10)
 
   const open = async (encounter: EncounterRow) => {
     setOpening(encounter.index)
@@ -69,7 +73,7 @@ function Encounters({ version, species, alternatives }: { version: number; speci
       // The query cache can serve an earlier search, so search again to make the Session hold these rows.
       await engine.encounters.search(version, species)
       await engine.encounters.edit(encounter.index)
-      await navigate(`${routes.encounterDraft}?${new URLSearchParams({ version: String(version), species: String(species) })}`)
+      await navigate(`${routes.encounterDraft}?${new URLSearchParams({ version: String(version), species: String(species) })}`, { state: { returnToPrevious: true } })
     } catch (error) {
       if (!(error instanceof EngineError)) throw error
       notification.error({ title: "Couldn't open the Pokémon", description: error.message })
@@ -85,6 +89,6 @@ function Encounters({ version, species, alternatives }: { version: number; speci
         <Link key={entry.id} to={routes.encounters({ version: entry.id, species })}>{entry.name}</Link>
       ))}
     </Flex>}
-    <EncountersTable encounters={encounters} opening={opening} onOpen={open} />
+    <EncountersTable encounters={encounters} opening={opening} onOpen={open} tableState={table} onTableStateChange={(next) => setView({ version, species, table: next })} />
   </>
 }

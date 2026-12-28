@@ -31,9 +31,35 @@ it('adds the edited draft only after confirmation', async () => {
   })
   expect(container!.textContent).toContain('Editable draft')
   expect(addToBox).not.toHaveBeenCalled()
-  await act(async () => { container!.querySelector('button')!.click() })
+  await act(async () => { [...container!.querySelectorAll('button')].find((button) => button.textContent === 'Add to box')!.click() })
   expect(addToBox).toHaveBeenCalledOnce()
   expect(container!.textContent).toContain('Saved Pokémon')
+})
+
+it('returns to the previous list after adding a draft opened from it', async () => {
+  let container: HTMLElement
+  await act(async () => {
+    container = render(<MemoryRouter initialEntries={['/pokedex?species=151', { pathname: '/draft', state: { returnToPrevious: true } }]} initialIndex={1}><App><Routes>
+      <Route path="/draft" element={<PokedexDraftPage />} />
+      <Route path="/pokedex" element={<p>Previous Pokédex</p>} />
+    </Routes></App></MemoryRouter>).container
+  })
+  await act(async () => { [...container!.querySelectorAll('button')].find((button) => button.textContent === 'Add to box')!.click() })
+  expect(addToBox).toHaveBeenCalledOnce()
+  expect(container!.textContent).toContain('Previous Pokédex')
+})
+
+it('returns to the previous list when cancelling its draft', async () => {
+  let container: HTMLElement
+  await act(async () => {
+    container = render(<MemoryRouter initialEntries={['/pokedex?species=151', { pathname: '/draft', state: { returnToPrevious: true } }]} initialIndex={1}><App><Routes>
+      <Route path="/draft" element={<PokedexDraftPage />} />
+      <Route path="/pokedex" element={<p>Previous Pokédex</p>} />
+    </Routes></App></MemoryRouter>).container
+  })
+  await act(async () => { [...container!.querySelectorAll('button')].find((button) => button.textContent === 'Cancel')!.click() })
+  expect(addToBox).not.toHaveBeenCalled()
+  expect(container!.textContent).toContain('Previous Pokédex')
 })
 
 it('cancels without adding the draft', async () => {

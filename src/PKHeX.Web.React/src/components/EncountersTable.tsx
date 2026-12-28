@@ -5,6 +5,7 @@ import { PokemonSprite } from './PokemonSprite'
 import { NumberFilter } from './filters/NumberFilter'
 import { containsText } from './filters/containsText'
 import { TextFilter } from './filters/TextFilter'
+import { nextTableState, tableColumns, type TableState } from './tableState'
 
 const levels = (encounter: EncounterRow) => encounter.levelRange.split('-').map(Number)
 
@@ -12,9 +13,11 @@ interface EncountersTableProps {
   encounters: EncounterRow[]
   opening?: number
   onOpen: (encounter: EncounterRow) => void
+  tableState?: TableState
+  onTableStateChange?: (state: TableState) => void
 }
 
-export function EncountersTable({ encounters, opening, onOpen }: EncountersTableProps) {
+export function EncountersTable({ encounters, opening, onOpen, tableState, onTableStateChange }: EncountersTableProps) {
   const columns: TableColumnsType<EncounterRow> = [
     {
       key: 'sprite',
@@ -23,6 +26,7 @@ export function EncountersTable({ encounters, opening, onOpen }: EncountersTable
     },
     {
       title: 'Species',
+      key: 'species',
       dataIndex: 'species',
       sorter: (a, b) => a.species.localeCompare(b.species),
       filterDropdown: (props) => <TextFilter {...props} placeholder="Species" />,
@@ -30,6 +34,7 @@ export function EncountersTable({ encounters, opening, onOpen }: EncountersTable
     },
     {
       title: 'Encounter',
+      key: 'name',
       dataIndex: 'name',
       sorter: (a, b) => a.name.localeCompare(b.name),
       filterDropdown: (props) => <TextFilter {...props} placeholder="Encounter" />,
@@ -47,6 +52,7 @@ export function EncountersTable({ encounters, opening, onOpen }: EncountersTable
     },
     {
       title: 'Lvl',
+      key: 'levelRange',
       dataIndex: 'levelRange',
       sorter: (a, b) => levels(a)[0] - levels(b)[0],
       filterDropdown: (props) => <NumberFilter {...props} placeholder="Level" min={1} max={100} />,
@@ -57,6 +63,7 @@ export function EncountersTable({ encounters, opening, onOpen }: EncountersTable
     },
     {
       title: 'Location',
+      key: 'location',
       dataIndex: 'location',
       sorter: (a, b) => a.location.localeCompare(b.location),
       filterDropdown: (props) => <TextFilter {...props} placeholder="Location" />,
@@ -86,10 +93,11 @@ export function EncountersTable({ encounters, opening, onOpen }: EncountersTable
     <Table
       rowKey="index"
       dataSource={encounters}
-      columns={columns}
+      columns={tableState ? tableColumns(columns, tableState) : columns}
+      onChange={tableState && onTableStateChange ? (...args) => onTableStateChange(nextTableState(...args)) : undefined}
       size="small"
       scroll={{ x: 'max-content' }}
-      pagination={{ hideOnSinglePage: true }}
+      pagination={{ hideOnSinglePage: true, ...(tableState && { current: tableState.page, pageSize: tableState.pageSize }) }}
     />
   )
 }

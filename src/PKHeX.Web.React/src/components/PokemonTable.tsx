@@ -6,6 +6,7 @@ import { PokemonSprite } from './PokemonSprite'
 import { NumberFilter } from './filters/NumberFilter'
 import { containsText } from './filters/containsText'
 import { TextFilter } from './filters/TextFilter'
+import { nextTableState, tableColumns, type TableState } from './tableState'
 
 const leadingColumns = (showNickname: boolean): TableColumnsType<PokemonSummary> => [
   {
@@ -15,6 +16,7 @@ const leadingColumns = (showNickname: boolean): TableColumnsType<PokemonSummary>
   },
   {
     title: 'Name',
+    key: 'species',
     dataIndex: 'species',
     render: (_, pokemon) => {
       const nickname = pokemon.nickname.trim()
@@ -28,6 +30,7 @@ const leadingColumns = (showNickname: boolean): TableColumnsType<PokemonSummary>
   },
   {
     title: 'Level',
+    key: 'level',
     dataIndex: 'level',
     sorter: (a, b) => a.level - b.level,
     filterDropdown: (props) => <NumberFilter {...props} placeholder="Level" min={1} max={100} />,
@@ -48,17 +51,21 @@ interface PokemonTableProps {
   extraColumns?: TableColumnsType<PokemonSummary>
   actions?: boolean
   extraActions?: (pokemon: PokemonSummary) => ReactNode
+  tableState?: TableState
+  onTableStateChange?: (state: TableState) => void
   showNickname?: boolean
   selected?: PokemonSummary[]
   onSelectedChange?: (selected: PokemonSummary[]) => void
 }
 
-export function PokemonTable({ pokemon, extraColumns = [], actions = true, extraActions, showNickname = false, selected = [], onSelectedChange }: PokemonTableProps) {
+export function PokemonTable({ pokemon, extraColumns = [], actions = true, extraActions, tableState, onTableStateChange, showNickname = false, selected = [], onSelectedChange }: PokemonTableProps) {
+  const columns = [...leadingColumns(showNickname), ...extraColumns, ...(actions ? [actionColumn(extraActions)] : [])]
   return (
     <Table<PokemonSummary>
       rowKey={rowKey}
       dataSource={pokemon}
-      columns={[...leadingColumns(showNickname), ...extraColumns, ...(actions ? [actionColumn(extraActions)] : [])]}
+      columns={tableState ? tableColumns(columns, tableState) : columns}
+      onChange={tableState && onTableStateChange ? (...args) => onTableStateChange(nextTableState(...args)) : undefined}
       rowSelection={
         onSelectedChange && {
           selectedRowKeys: selected.map(rowKey),
@@ -68,7 +75,7 @@ export function PokemonTable({ pokemon, extraColumns = [], actions = true, extra
       }
       size="small"
       scroll={{ x: 'max-content' }}
-      pagination={{ hideOnSinglePage: true }}
+      pagination={{ hideOnSinglePage: true, ...(tableState && { current: tableState.page, pageSize: tableState.pageSize }) }}
     />
   )
 }

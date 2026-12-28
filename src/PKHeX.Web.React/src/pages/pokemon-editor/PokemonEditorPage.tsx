@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Result, Spin } from 'antd'
+import { useNavigate as useRouterNavigate } from 'react-router'
 import { useBox, useEngine, useParty } from '@pkhex-everywhere/react'
 import { useNavigate } from '../../host'
 import { routes } from '../../routes'
@@ -18,6 +19,7 @@ export default function PokemonEditorPage({ source, id }: PokemonEditorPageProps
   const { box } = useBox()
   const engine = useEngine()
   const navigate = useNavigate()
+  const navigateHistory = useRouterNavigate()
   const [phase, setPhase] = useState<'opening' | 'editing' | 'saving'>('opening')
 
   const saved = (source === 'party' ? party : box).find((pokemon) => pokemon.id === id)
@@ -40,7 +42,7 @@ export default function PokemonEditorPage({ source, id }: PokemonEditorPageProps
     try {
       const committed = await engine.pokemon.commit()
       if (committed !== id) await navigate(routes.pokemon({ at: saved.at, id: committed }), { replace: true })
-      history.back()
+      await navigateHistory(-1)
     } catch (error) {
       setPhase('editing')
       throw error
